@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>关于我的桌宠是傲娇这件事 · 脑洞实验室</title>
+<style>
+  :root{
+    --bg:#f6faff; --panel:#ffffff; --border:#dbeafe;
+    --text:#0f172a; --muted:#64748b;
+    --blue:#2563eb; --blue-soft:#eff6ff; --cyan:#06b6d4;
+    --pink:#f472b6; --pink-soft:#fdf2f8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Inter","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    background:var(--bg); color:var(--text); min-height:100vh;
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(37,99,235,.08), transparent 40%),
+      radial-gradient(circle at 85% 0%, rgba(244,114,182,.08), transparent 35%);
+  }
+  .wrap{max-width:860px;margin:0 auto;padding:48px 24px}
+  .back{display:inline-flex;align-items:center;gap:6px;font-size:13px;
+    color:var(--blue);text-decoration:none;margin-bottom:28px;padding:6px 12px;
+    border-radius:8px;transition:.2s}
+  .back:hover{background:var(--blue-soft)}
+
+  .badge{display:inline-block;font-size:12px;letter-spacing:2px;color:var(--pink);
+    background:var(--pink-soft);border:1px solid #fbcfe8;
+    border-radius:999px;padding:5px 14px;margin-bottom:16px}
+  h1{font-size:30px;margin-bottom:12px;line-height:1.4}
+  h1 span{color:var(--pink)}
+  .sub{color:var(--muted);font-size:14px;line-height:1.9;margin-bottom:24px;max-width:680px}
+
+  .tags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:32px}
+  .tags span{font-size:12px;color:var(--blue);background:var(--panel);
+    border:1px solid var(--border);border-radius:999px;padding:5px 14px}
+
+  .panel{background:var(--panel);border:1px solid var(--border);
+    border-radius:16px;padding:26px 24px;margin-bottom:22px;
+    box-shadow:0 2px 12px rgba(37,99,235,.04)}
+  .panel h2{font-size:18px;margin-bottom:16px;display:flex;align-items:center;gap:10px}
+  .panel h2::before{content:"";width:4px;height:16px;border-radius:2px;
+    background:linear-gradient(180deg,var(--pink),var(--cyan))}
+  .panel p{font-size:14px;color:var(--muted);line-height:1.9;margin-bottom:12px}
+
+  /* 主视觉 */
+  .hero-pet{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:linear-gradient(160deg,var(--pink-soft),var(--blue-soft));
+    border-radius:16px;padding:32px 16px;min-height:320px;margin-bottom:16px;
+    border:1px dashed #fbcfe8;
+  }
+  .hero-pet img, .hero-pet video{
+    max-width:280px;max-height:320px;border-radius:14px;
+    filter:drop-shadow(0 10px 24px rgba(37,99,235,.18));
+  }
+  .hero-pet .ph{color:var(--muted);font-size:13px;text-align:center;line-height:2}
+  .pet-name{font-size:15px;color:var(--pink);margin-top:14px;letter-spacing:1px}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:16px 0}
+  .item{background:var(--blue-soft);border-radius:12px;padding:16px}
+  .item .k{font-size:12px;color:var(--muted);margin-bottom:6px}
+  .item .v{font-size:14px;color:var(--text);line-height:1.7}
+
+  /* 动作卡片 */
+  .actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:8px}
+  .action{
+    background:var(--pink-soft);border:1px solid #fbcfe8;border-radius:14px;
+    padding:16px;text-align:center;transition:.25s;
+  }
+  .action:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(244,114,182,.15)}
+  .action .box{
+    height:150px;border-radius:10px;background:#fff;
+    display:flex;align-items:center;justify-content:center;margin-bottom:12px;
+    color:var(--muted);font-size:12px;overflow:hidden;
+  }
+  .action .box img, .action .box video{max-width:100%;max-height:100%;object-fit:contain}
+  .action .name{font-size:14px;color:var(--text);margin-bottom:4px}
+  .action .desc{font-size:12px;color:var(--muted);line-height:1.6}
+
+  /* 声音试听 */
+  .voice{display:flex;flex-direction:column;gap:12px;margin-top:8px}
+  .voice-item{
+    display:flex;align-items:center;gap:14px;background:var(--blue-soft);
+    border-radius:12px;padding:14px 16px;
+  }
+  .voice-item .label{flex:1;font-size:14px;line-height:1.5}
+  .voice-item .label small{display:block;color:var(--muted);font-size:12px;margin-top:4px}
+  .voice-item audio{height:34px;max-width:220px;width:100%}
+  .voice-item .ph{font-size:12px;color:var(--muted)}
+
+  .quote{background:linear-gradient(135deg,var(--pink-soft),#fff);
+    border-left:3px solid var(--pink);border-radius:10px;
+    padding:16px 18px;font-size:14px;color:var(--text);line-height:1.9;margin:14px 0}
+
+/* 引流卡片 */
+  .cta{text-align:center;background:linear-gradient(160deg,#fff,var(--blue-soft))}
+  .cta h2{justify-content:center}
+  .cta h2::before{display:none}
+  .cta p{max-width:640px;margin:0 auto 20px}
+  .cta-btn{
+    display:inline-block;padding:12px 28px;border-radius:10px;
+    background:linear-gradient(135deg,var(--blue),var(--cyan));
+    color:#fff;font-size:14px;text-decoration:none;font-weight:600;
+    transition:.25s;box-shadow:0 6px 18px rgba(37,99,235,.25);
+  }
+  .cta-btn:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(37,99,235,.3)}
+  .cta-note{margin-top:18px;font-size:13px;color:var(--muted);line-height:1.9}
+  .cta-note b{color:var(--pink)}
+
+  footer{margin-top:56px;text-align:center;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <a class="back" href="../">← 返回脑洞实验室</a>
+
+  <div class="badge">LAB · 已完成项目</div>
+  <h1>关于我的桌宠<span>是傲娇这件事</span></h1>
+  <p class="sub">一个住在桌面角落的 Q 版金发双马尾少女。会晃、会闹别扭、会打瞌睡，被点了还会凶你一句——但不会走。</p>
+
+  <div class="tags">
+    <span>Q 版三头身</span><span>金发双马尾</span><span>傲娇女友感</span><span>桌面常驻</span><span>带配音</span>
+  </div>
+
+  <!-- 主视觉 -->
+  <div class="panel">
+    <h2>她长这样</h2>
+    <div class="hero-pet">
+        <img src="img/main.png" alt="桌宠主形象">
+      <div class="pet-name">金发双马尾 · 学院风 · 傲娇女友</div>
+    </div>
+    <div class="grid">
+      <div class="item"><div class="k">发型</div><div class="v">金色长双马尾 · 黑色蝴蝶结 · 左侧刘海爱心发夹</div></div>
+      <div class="item"><div class="k">服装</div><div class="v">白色短袖衬衫 · 酒红领结 · 黑色百褶短裙 · 黑袜棕鞋</div></div>
+      <div class="item"><div class="k">比例画风</div><div class="v">三头身 Q 版 · 日系赛璐璐平涂</div></div>
+      <div class="item"><div class="k">性格</div><div class="v">嘴硬心软，嘴上嫌弃，身体诚实</div></div>
+    </div>
+  </div>
+
+  <!-- 动作展示 -->
+  <div class="panel">
+    <h2>她会做什么</h2>
+    <p>每个动作都是逐帧绘制的序列，按节奏循环播放。下面这些卡片会自动按文件夹里的帧播放。</p>
+    <div class="actions">
+
+      <!-- 【替换 2】动作卡片：data-frames 是文件夹路径，data-count 是帧数，data-fps 是每帧毫秒 -->
+      <div class="action">
+        <div class="box">
+          <img data-frames="img/idle" data-count="8" data-fps="200" alt="待机">
+        </div>
+        <div class="name">待机轻晃</div>
+        <div class="desc">默认状态，左右轻轻晃，呼吸感</div>
+      </div>
+
+      <div class="action">
+        <div class="box">
+          <img data-frames="img/stretch" data-count="9" data-fps="200" alt="伸懒腰">
+        </div>
+        <div class="name">伸懒腰</div>
+        <div class="desc">活动活动筋骨，啊～舒服</div>
+      </div>
+
+      <div class="action">
+        <div class="box">
+          <img data-frames="img/click_happy" data-count="7" data-fps="200" alt="点击开心">
+        </div>
+        <div class="name">点击开心</div>
+        <div class="desc">嘴上说不要，被摸还是开心</div>
+      </div>
+
+      <div class="action">
+        <div class="box">
+          <img data-frames="img/sleep" data-count="7" data-fps="180" alt="入睡">
+        </div>
+        <div class="name">打瞌睡</div>
+        <div class="desc">困了…，Zzz…</div>
+      </div>
+
+      <div class="action">
+        <div class="box">
+          <img data-frames="img/drag" data-count="8" data-fps="200" alt="拖拽">
+        </div>
+        <div class="name">被拖拽</div>
+        <div class="desc">慌张反应，松开后切回待机</div>
+      </div>
+
+      <div class="action">
+        <div class="box">
+          <img data-frames="img/dance" data-count="18" data-fps="180" alt="跳个舞">
+        </div>
+        <div class="name">跳个舞</div>
+        <div class="desc">“看我的舞步~扭起来~”</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 功能亮点 -->
+  <div class="panel">
+    <h2>她能做什么</h2>
+    <div class="grid">
+      <div class="item"><div class="k">桌面常驻</div><div class="v">无边框、背景透明、永远置顶，不挡操作</div></div>
+      <div class="item"><div class="k">点击互动</div><div class="v">左键点击触发不同反应，播放完自动回待机</div></div>
+      <div class="item"><div class="k">拖拽反馈</div><div class="v">可以拖着走，被拖时慌张，松手回原位</div></div>
+      <div class="item"><div class="k">设置提醒</div><div class="v">设定一个时间，到点她会主动提醒你该休息了，别一直盯着屏幕。</div></div>
+      <div class="item"><div class="k">右键菜单</div><div class="v">显示/隐藏、退出等基础控制</div></div>
+      <div class="item"><div class="k">配音同步</div><div class="v">动作和台词同步触发，傲娇感拉满</div></div>
+    </div>
+  </div>
+
+  <!-- 声音试听 -->
+  <div class="panel">
+    <h2>听听她的声音</h2>
+    <p>台词主打“嘴硬心软”，配上甜妹少女音。点下面的播放键试听。</p>
+    <div class="voice">
+
+      <!-- 【替换 3】声音：把 span.ph 换成 <audio controls src="voice/xxx.wav"></audio> -->
+      <div class="voice-item">
+        <div class="label">点击生气<small>“再点我就咬你哦”</small></div>
+        <audio controls src="voice/click_angry_03.wav"></audio>
+      </div>
+
+      <div class="voice-item">
+        <div class="label">点击开心<small>“再摸摸嘛”</small></div>
+        <audio controls src="voice/click_happy_03.wav"></audio>
+      </div>
+
+      <div class="voice-item">
+        <div class="label">挥手打招呼<small>“看得见我吗？”</small></div>
+        <audio controls src="voice/interact_wave_02.wav"></audio>
+      </div>
+
+      <div class="voice-item">
+        <div class="label">打瞌睡<small>“小憩一会！”</small></div>
+        <audio controls src="voice/interact_sleep_03.wav"></audio>
+      </div>
+
+    </div>
+    <div class="quote">配音参数参考：甜妹少女音，常规场景 0.9–1.0 倍速，害羞慌乱 1.1 倍速，语调整体调高 10%–20%。</div>
+  </div>
+
+  <!-- 引流卡片 -->
+  <div class="panel cta">
+    <h2>想看完整制作过程？</h2>
+    <p>这个页面只展示了她的样子、动作和声音。从人设构思、三视图锁定、绿幕抠图、序列帧调参，到代码落地和打包成 exe，完整流程写在公众号原文里，照着一步步来，零美术基础也能做。</p>
+
+    <a class="cta-btn" href="https://mp.weixin.qq.com/s/aEd7OF56EWs8EoVUlDGh4Q" target="_blank" rel="noopener">
+      阅读完整制作教程 →
+    </a>
+
+    <div class="cta-note">
+      想要桌宠程序或全套素材？在评论区留言告诉我，我看到后会回复你。也欢迎关注公众号 <b>次元码农</b>，后续更新会第一时间发在那里。
+    </div>
+  </div>
+
+  <footer>次元码农 · 脑洞实验室 &nbsp;|&nbsp; Powered by GitHub Pages</footer>
+
+</div>
+
+<!-- 序列帧播放器：自动把带 data-frames 的 img 变成循环动画 -->
+<script>
+document.querySelectorAll('img[data-frames]').forEach(img => {
+  const dir = img.dataset.frames;
+  const count = parseInt(img.dataset.count, 10);
+  const fps = parseInt(img.dataset.fps || '100', 10);
+  const pattern = img.dataset.pattern || 'frame_';
+
+  if (!dir || !count) return;
+
+  const frames = [];
+  for (let n = 1; n <= count; n++) {
+    const src = `${dir}/${pattern}${String(n).padStart(3, '0')}.png`;
+    const pre = new Image();
+    pre.src = src;
+    frames.push(src);
+  }
+  img.src = frames[0];
+
+  let i = 0;
+  setInterval(() => {
+    i = (i + 1) % count;
+    img.src = frames[i];
+  }, fps);
+});
+</script>
+</body>
+</html>

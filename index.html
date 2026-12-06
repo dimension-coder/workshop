@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>次元码农 · 教学工坊</title>
+<style>
+  :root{
+    --bg:#f6faff; --panel:#ffffff; --border:#dbeafe;
+    --text:#0f172a; --muted:#64748b;
+    --blue:#2563eb; --blue-soft:#eff6ff; --cyan:#06b6d4;
+    --glow:rgba(37,99,235,.12);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Inter","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    background:var(--bg); color:var(--text); min-height:100vh;
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(37,99,235,.08), transparent 40%),
+      radial-gradient(circle at 85% 0%, rgba(6,182,212,.08), transparent 35%);
+  }
+  .wrap{max-width:1000px;margin:0 auto;padding:56px 24px}
+
+  .hero{text-align:center;margin-bottom:56px}
+  .badge{
+    display:inline-block;font-size:12px;letter-spacing:2px;
+    color:var(--blue);background:var(--blue-soft);
+    border:1px solid var(--border);border-radius:999px;
+    padding:6px 16px;margin-bottom:20px;
+  }
+  h1{font-size:36px;letter-spacing:1px;margin-bottom:12px}
+  h1 span{color:var(--blue)}
+  .sub{color:var(--muted);font-size:15px;line-height:1.8;max-width:560px;margin:0 auto}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px}
+  .card{
+    display:block;text-decoration:none;color:inherit;
+    background:var(--panel);border:1px solid var(--border);
+    border-radius:16px;padding:28px 24px;
+    transition:.25s;position:relative;overflow:hidden;
+    box-shadow:0 2px 12px rgba(37,99,235,.04);
+  }
+  .card::after{
+    content:"";position:absolute;top:0;left:0;right:0;height:3px;
+    background:linear-gradient(90deg,var(--blue),var(--cyan));
+    opacity:0;transition:.25s;
+  }
+  .card:hover{transform:translateY(-5px);border-color:var(--blue);
+    box-shadow:0 12px 32px var(--glow)}
+  .card:hover::after{opacity:1}
+  .icon{
+    width:44px;height:44px;border-radius:12px;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--blue-soft);font-size:22px;margin-bottom:18px;
+  }
+  .card h2{font-size:19px;margin-bottom:10px}
+  .card p{font-size:14px;color:var(--muted);line-height:1.8}
+  .card .tag{
+    display:inline-block;margin-top:16px;font-size:12px;
+    color:var(--blue);background:var(--blue-soft);
+    border-radius:6px;padding:4px 10px;
+  }
+
+  /* 最近更新 */
+  .updates{
+    margin-top:56px;background:var(--panel);border:1px solid var(--border);
+    border-radius:20px;padding:32px 28px;
+    box-shadow:0 2px 16px rgba(37,99,235,.05);
+  }
+  .updates h3{
+    font-size:18px;margin-bottom:6px;display:flex;align-items:center;gap:10px;
+  }
+  .updates h3::before{
+    content:"";width:4px;height:18px;border-radius:2px;
+    background:linear-gradient(180deg,var(--blue),var(--cyan));
+  }
+  .updates .desc{color:var(--muted);font-size:13px;margin-bottom:18px}
+  .updates ul{list-style:none}
+  .updates li{border-bottom:1px dashed var(--border)}
+  .updates li:last-child{border-bottom:none}
+  .updates a{
+    display:flex;justify-content:space-between;align-items:center;gap:16px;
+    padding:14px 8px;text-decoration:none;color:var(--text);
+    border-radius:10px;transition:.2s;
+  }
+  .updates a:hover{background:var(--blue-soft);color:var(--blue);padding-left:14px}
+  .updates .title{font-size:14px;line-height:1.5}
+  .updates .meta{font-size:12px;color:var(--muted);white-space:nowrap}
+  .updates .new{
+    display:inline-block;font-size:10px;color:#fff;background:var(--cyan);
+    border-radius:4px;padding:1px 6px;margin-left:8px;vertical-align:middle;
+  }
+
+  .contact{
+    margin-top:56px;background:var(--panel);border:1px solid var(--border);
+    border-radius:20px;padding:40px 32px;text-align:center;
+    box-shadow:0 2px 16px rgba(37,99,235,.05);
+  }
+  .contact h3{font-size:20px;margin-bottom:10px}
+  .contact p{color:var(--muted);font-size:14px;margin-bottom:28px}
+  .qr{
+    width:160px;height:160px;margin:0 auto;border-radius:14px;
+    border:1px dashed var(--border);background:var(--blue-soft);
+    display:flex;align-items:center;justify-content:center;
+    color:var(--muted);font-size:13px;text-align:center;padding:12px;
+  }
+  .qr img{width:100%;height:100%;object-fit:contain;border-radius:12px}
+  .contact .hint{margin-top:14px;font-size:12px;color:var(--muted)}
+
+  footer{margin-top:48px;text-align:center;color:var(--muted);font-size:12px;line-height:1.9}
+  footer .dot{color:var(--blue)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <div class="badge">DIMENSION CODER · 次元码农</div>
+    <h1>把原理，<span>做给你看</span></h1>
+    <p class="sub">互动式原理演示与教学资源。拖动参数、实时反馈，让抽象的知识变得看得见、摸得着。</p>
+  </div>
+
+  <div class="grid">
+    <a class="card" href="workshop/">
+      <div class="icon">🧪</div>
+      <h2>教学工坊</h2>
+      <p>凡是课堂上难讲清的原理，都可以做成可拖拽、可调参、能实时反馈的互动演示，把课堂上的抽象概念变成可操作的实验。</p>
+      <span class="tag">互动实验 · 持续更新</span>
+    </a>
+
+    <a class="card" href="notes/">
+      <div class="icon">📒</div>
+      <h2>笔记讲义</h2>
+      <p>课件、推导手稿、课堂补充材料的整理归档，按主题分类，方便随时查阅和复习。</p>
+      <span class="tag">课件 · 推导 · 归档</span>
+    </a>
+
+    <a class="card" href="lab/">
+      <div class="icon">🚀</div>
+      <h2>脑洞实验室</h2>
+      <p>不按常理出牌的新奇项目：用代码玩转现实、做可视化玩具、拆解生活里的原理，想到哪做到哪。</p>
+      <span class="tag">新奇项目 · 实验性</span>
+    </a>
+  </div>
+
+  <div class="updates">
+    <h3>最近更新</h3>
+    <p class="desc">不定期整理的新内容，点击直接跳转。</p>
+    <ul>
+      <li>
+        <a href="workshop/pinhole/">
+          <span class="title">小孔成像交互演示 v1.0<span class="new">NEW</span></span>
+          <span class="meta">2026-12-06</span>
+        </a>
+      </li>
+      <li>
+        <a href="workshop/">
+          <span class="title">教学工坊分类页上线</span>
+          <span class="meta">2026-12-06</span>
+        </a>
+      </li>
+      <li>
+        <a href="lab/">
+          <span class="title">脑洞实验室板块开张</span>
+          <span class="meta">2026-12-06</span>
+        </a>
+      </li>
+    </ul>
+  </div>
+
+  <div class="contact">
+    <h3>联系我</h3>
+    <p>有想法、有建议，或者想一起做点什么，欢迎通过公众号找到我。</p>
+    <div class="qr">
+      <img src="assets/qrcode.png" alt="公众号二维码">
+    </div>
+    <div class="hint">微信公众号：次元码农</div>
+  </div>
+
+  <footer>
+    <span class="dot">●</span> 次元码农 · 教学工坊 &nbsp;|&nbsp; Powered by GitHub Pages
+  </footer>
+
+</div>
+</body>
+</html>

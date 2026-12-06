@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小孔成像 · 教学工坊</title>
+<style>
+  :root{
+    --bg:#f6faff; --panel:#ffffff; --border:#dbeafe;
+    --text:#0f172a; --muted:#64748b;
+    --blue:#2563eb; --blue-soft:#eff6ff; --cyan:#06b6d4;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Inter","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    background:var(--bg); color:var(--text);
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(37,99,235,.08), transparent 40%),
+      radial-gradient(circle at 85% 0%, rgba(6,182,212,.08), transparent 35%);
+    min-height:100vh;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:40px 24px}
+  .back{display:inline-flex;align-items:center;gap:6px;font-size:13px;
+    color:var(--blue);text-decoration:none;margin-bottom:24px;padding:6px 12px;
+    border-radius:8px;transition:.2s}
+  .back:hover{background:var(--blue-soft)}
+  .badge{display:inline-block;font-size:12px;letter-spacing:2px;color:var(--blue);
+    background:var(--blue-soft);border:1px solid var(--border);
+    border-radius:999px;padding:5px 14px;margin-bottom:14px}
+  h1{font-size:28px;margin-bottom:8px}
+  h1 span{color:var(--blue)}
+  .sub{color:var(--muted);font-size:14px;line-height:1.8;margin-bottom:28px;max-width:680px}
+
+  .layout{display:grid;grid-template-columns:1fr 320px;gap:24px;align-items:start}
+  @media(max-width:860px){.layout{grid-template-columns:1fr}}
+
+  .stage{
+    background:var(--panel);border:1px solid var(--border);border-radius:16px;
+    padding:16px;box-shadow:0 2px 12px rgba(37,99,235,.04);
+  }
+  canvas{width:100%;height:auto;display:block;border-radius:10px;background:#0b1220}
+
+  .panel{
+    background:var(--panel);border:1px solid var(--border);border-radius:16px;
+    padding:22px 20px;box-shadow:0 2px 12px rgba(37,99,235,.04);
+  }
+  .panel h3{font-size:15px;margin-bottom:18px;display:flex;align-items:center;gap:8px}
+  .panel h3::before{content:"";width:4px;height:14px;border-radius:2px;
+    background:linear-gradient(180deg,var(--blue),var(--cyan))}
+
+  .ctrl{margin-bottom:22px}
+  .ctrl label{display:flex;justify-content:space-between;font-size:13px;
+    color:var(--muted);margin-bottom:8px}
+  .ctrl label b{color:var(--blue);font-weight:600}
+  input[type=range]{width:100%;-webkit-appearance:none;height:6px;border-radius:3px;
+    background:var(--blue-soft);outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;
+    border-radius:50%;background:var(--blue);cursor:pointer;border:3px solid #fff;
+    box-shadow:0 0 0 1px var(--border)}
+
+  .readout{background:var(--blue-soft);border-radius:12px;padding:16px;font-size:13px;line-height:1.9}
+  .readout div{display:flex;justify-content:space-between}
+  .readout .k{color:var(--muted)}
+  .readout .v{color:var(--blue);font-weight:600}
+
+  .hint{margin-top:16px;font-size:12px;color:var(--muted);line-height:1.8;
+    border-left:3px solid var(--cyan);padding-left:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← 返回教学工坊</a>
+  <div class="badge">PHYSICS · 光学</div>
+  <h1>小孔成像 <span>交互演示</span></h1>
+  <p class="sub">火焰中心与小孔中心对齐。拖动滑块改变物距、像距和孔径，观察屏上倒立的火焰像如何变化。</p>
+
+  <div class="layout">
+    <div class="stage">
+      <canvas id="cv" width="960" height="540"></canvas>
+    </div>
+
+    <div class="panel">
+      <h3>参数调节</h3>
+
+      <div class="ctrl">
+        <label>物距 <b><span id="uVal">240</span> px</b></label>
+        <input type="range" id="u" min="100" max="380" value="240" step="1">
+      </div>
+
+      <div class="ctrl">
+        <label>像距 <b><span id="vVal">180</span> px</b></label>
+        <input type="range" id="v" min="60" max="320" value="180" step="1">
+      </div>
+
+      <div class="ctrl">
+        <label>孔径 <b><span id="dVal">4</span> px</b></label>
+        <input type="range" id="d" min="1" max="40" value="4" step="1">
+      </div>
+
+      <div class="readout">
+        <div><span class="k">像高 / 物高</span><span class="v" id="ratio">—</span></div>
+        <div><span class="k">成像状态</span><span class="v" id="state">—</span></div>
+        <div><span class="k">亮度</span><span class="v" id="bright">—</span></div>
+      </div>
+
+      <div class="hint" id="hint">小孔足够小，光线近似沿直线穿过小孔，屏上形成清晰的倒像。</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const W = cv.width, H = cv.height;
+
+const uEl = document.getElementById('u');
+const vEl = document.getElementById('v');
+const dEl = document.getElementById('d');
+
+const OBJ_X = 120;
+const SCREEN_X = W - 120;
+const MID_Y = H / 2;
+
+// 火焰形状：中心在 (0,0)，尖朝上。h 为火焰总高
+function flamePath(ctx, cx, cy, h, flip){
+  const w = h * 0.48;
+  ctx.save();
+  ctx.translate(cx, cy);
+  if(flip) ctx.scale(1, -1);
+  ctx.beginPath();
+  // 火焰尖端在 (0, -h/2)，底部在 (0, h/2)
+  ctx.moveTo(0, -h/2);
+  ctx.bezierCurveTo(w*0.9, -h*0.1, w*0.55, h/2, 0, h/2);
+  ctx.bezierCurveTo(-w*0.55, h/2, -w*0.9, -h*0.1, 0, -h/2);
+  ctx.closePath();
+  ctx.restore();
+}
+
+function drawFlame(cx, cy, h, flip, alpha){
+  ctx.save();
+  ctx.globalAlpha = alpha;
+
+  // 外焰
+  flamePath(ctx, cx, cy, h, flip);
+  const g1 = ctx.createLinearGradient(cx, cy - h/2, cx, cy + h/2);
+  g1.addColorStop(0, '#fde047');
+  g1.addColorStop(0.5, '#fb923c');
+  g1.addColorStop(1, '#ea580c');
+  ctx.fillStyle = g1;
+  ctx.fill();
+
+  // 内焰
+  flamePath(ctx, cx, cy + (flip ? -h*0.08 : h*0.08), h*0.55, flip);
+  const g2 = ctx.createLinearGradient(cx, cy - h*0.2, cx, cy + h*0.2);
+  g2.addColorStop(0, '#fefce8');
+  g2.addColorStop(1, '#fde047');
+  ctx.fillStyle = g2;
+  ctx.fill();
+
+  // 光晕
+  const glow = ctx.createRadialGradient(cx, cy, 2, cx, cy, h*1.4);
+  glow.addColorStop(0, 'rgba(251,191,36,.45)');
+  glow.addColorStop(1, 'rgba(251,191,36,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(cx, cy, h*1.4, 0, Math.PI*2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+// 蜡烛：火焰中心在 (cx, cy)，烛身在其下方
+function drawCandle(cx, cy, flameH){
+  // 烛芯
+  ctx.strokeStyle = '#78350f';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy + flameH*0.5);
+  ctx.lineTo(cx, cy + flameH*0.5 + 8);
+  ctx.stroke();
+
+  // 烛身
+  const bodyW = 34;
+  const bodyTop = cy + flameH*0.5 + 8;
+  const bodyH = 90;
+  const grad = ctx.createLinearGradient(cx - bodyW/2, 0, cx + bodyW/2, 0);
+  grad.addColorStop(0, '#fef3c7');
+  grad.addColorStop(0.5, '#fde68a');
+  grad.addColorStop(1, '#f59e0b');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.roundRect(cx - bodyW/2, bodyTop, bodyW, bodyH, 6);
+  ctx.fill();
+
+  // 条纹
+  ctx.strokeStyle = 'rgba(180,83,9,.25)';
+  ctx.lineWidth = 2;
+  for(let i=-1;i<=1;i++){
+    ctx.beginPath();
+    ctx.moveTo(cx + i*10, bodyTop + 8);
+    ctx.lineTo(cx + i*10, bodyTop + bodyH - 8);
+    ctx.stroke();
+  }
+
+  // 火焰
+  drawFlame(cx, cy, flameH, false, 1);
+}
+
+if(!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect = function(x,y,w,h,r){
+    this.beginPath();
+    this.moveTo(x+r,y);
+    this.arcTo(x+w,y,x+w,y+h,r);
+    this.arcTo(x+w,y+h,x,y+h,r);
+    this.arcTo(x,y+h,x,y,r);
+    this.arcTo(x,y,x+w,y,r);
+    this.closePath();
+    return this;
+  };
+}
+
+function draw(){
+  const u = +uEl.value;
+  const v = +vEl.value;
+  const d = +dEl.value;
+
+  document.getElementById('uVal').textContent = u;
+  document.getElementById('vVal').textContent = v;
+  document.getElementById('dVal').textContent = d;
+
+  const holeX = OBJ_X + u;
+  const screenX = holeX + v;
+  const scale = screenX > SCREEN_X ? (SCREEN_X - OBJ_X) / (u + v) : 1;
+  const hx = OBJ_X + u * scale;
+  const sx = hx + v * scale;
+
+  ctx.clearRect(0,0,W,H);
+  const bg = ctx.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,'#0b1220'); bg.addColorStop(1,'#0f1b2e');
+  ctx.fillStyle = bg; ctx.fillRect(0,0,W,H);
+
+  ctx.strokeStyle = 'rgba(148,163,184,.06)'; ctx.lineWidth = 1;
+  for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+
+  // 物体：火焰中心对齐小孔中心
+  const flameH = 90;
+  drawCandle(OBJ_X, MID_Y, flameH);
+
+  // 挡板
+  ctx.strokeStyle = '#475569'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(hx, 50); ctx.lineTo(hx, H-50); ctx.stroke();
+  ctx.fillStyle = bg;
+  ctx.fillRect(hx-4, MID_Y-d/2, 8, d);
+
+  // 屏
+  ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(sx, 40); ctx.lineTo(sx, H-40); ctx.stroke();
+
+  // 屏上的像：只有火焰，倒立（尖朝下），中心对齐小孔中心
+  const imgScale = v / u;
+  const imgFlameH = flameH * imgScale;
+  const blurPx = Math.min(40, d * imgScale * 0.9);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(sx, 30, W - sx, H - 60);
+  ctx.clip();
+  ctx.filter = `blur(${blurPx}px)`;
+  const alpha = Math.min(1, 0.6 + d * 0.01);
+  drawFlame(sx + 2, MID_Y, imgFlameH, true, alpha);
+  ctx.restore();
+  ctx.globalAlpha = 1;
+  ctx.filter = 'none';
+
+  // 光线：从火焰中心穿过小孔上下沿到屏
+  const half = d/2;
+  ctx.globalAlpha = 0.5;
+  ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1;
+  [MID_Y-half, MID_Y+half].forEach(y=>{
+    ctx.beginPath();
+    ctx.moveTo(OBJ_X, MID_Y);
+    ctx.lineTo(hx, y);
+    const t = (sx - hx) / (hx - OBJ_X);
+    const sy = y + (y - MID_Y) * t;
+    ctx.lineTo(sx, sy);
+    ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+
+  // 读数
+  const ratio = (v/u).toFixed(2);
+  document.getElementById('ratio').textContent = ratio + '×';
+  let state, bright, hint;
+  if(d <= 6){ state='清晰倒像'; bright='较暗';
+    hint='小孔足够小，光线近似沿直线穿过小孔，屏上形成清晰的倒像。';
+  } else if(d <= 16){ state='轻微模糊'; bright='中等';
+    hint='孔径略大，像开始变模糊，但亮度有所提升。';
+  } else { state='光斑（不成像）'; bright='较亮';
+    hint='孔径过大，各点光线在屏上重叠成光斑，不再形成清晰的像——这就是“大孔成斑”。';
+  }
+  document.getElementById('state').textContent = state;
+  document.getElementById('bright').textContent = bright;
+  document.getElementById('hint').textContent = hint;
+}
+
+[uEl, vEl, dEl].forEach(el => el.addEventListener('input', draw));
+draw();
+</script>
+</body>
+</html>

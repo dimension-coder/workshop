@@ -260,30 +260,51 @@
 
 </div>
 
-<!-- 序列帧播放器：自动把带 data-frames 的 img 变成循环动画 -->
+<!-- 懒加载序列帧播放器：进入视口才加载，离开暂停，用 WebP -->
 <script>
 document.querySelectorAll('img[data-frames]').forEach(img => {
   const dir = img.dataset.frames;
   const count = parseInt(img.dataset.count, 10);
   const fps = parseInt(img.dataset.fps || '100', 10);
   const pattern = img.dataset.pattern || 'frame_';
-
   if (!dir || !count) return;
 
-  const frames = [];
-  for (let n = 1; n <= count; n++) {
-    const src = `${dir}/${pattern}${String(n).padStart(3, '0')}.webp`;
-    const pre = new Image();
-    pre.src = src;
-    frames.push(src);
-  }
-  img.src = frames[0];
-
+  let frames = null;
+  let timer = null;
   let i = 0;
-  setInterval(() => {
-    i = (i + 1) % count;
-    img.src = frames[i];
-  }, fps);
+
+  function start(){
+    if (frames) return;
+    frames = [];
+    for (let n = 1; n <= count; n++) {
+      frames.push(`${dir}/${pattern}${String(n).padStart(3, '0')}.webp`);
+    }
+    img.src = frames[0];
+    frames.slice(1).forEach(src => {
+      const pre = new Image();
+      pre.src = src;
+    });
+    timer = setInterval(() => {
+      i = (i + 1) % count;
+      img.src = frames[i];
+    }, fps);
+  }
+
+  function stop(){
+    if (timer) { clearInterval(timer); timer = null; }
+  }
+
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) start();
+        else stop();
+      });
+    }, { rootMargin: '200px' });
+    io.observe(img);
+  } else {
+    start();
+  }
 });
 </script>
 </body>

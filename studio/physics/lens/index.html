@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>凸透镜成像 · 教学工坊</title>
+<style>
+  :root{
+    --bg:#f6faff; --panel:#ffffff; --border:#dbeafe;
+    --text:#0f172a; --muted:#64748b;
+    --blue:#2563eb; --blue-soft:#eff6ff; --cyan:#06b6d4;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Inter","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    background:var(--bg); color:var(--text); min-height:100vh;
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(37,99,235,.08), transparent 40%),
+      radial-gradient(circle at 85% 0%, rgba(6,182,212,.08), transparent 35%);
+    line-height:1.6;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:40px 24px 56px}
+
+  .back{
+    display:inline-flex;align-items:center;gap:6px;font-size:13px;
+    color:var(--blue);text-decoration:none;margin-bottom:24px;
+    padding:6px 12px;border-radius:8px;transition:.2s;
+  }
+  .back:hover{background:var(--blue-soft)}
+
+  .badge{
+    display:inline-block;font-size:12px;letter-spacing:2px;
+    color:var(--blue);background:var(--blue-soft);
+    border:1px solid var(--border);border-radius:999px;
+    padding:5px 14px;margin-bottom:14px;
+  }
+  h1{font-size:28px;margin-bottom:8px;letter-spacing:.5px}
+  h1 span{color:var(--blue)}
+  .sub{color:var(--muted);font-size:14px;line-height:1.9;margin-bottom:28px;max-width:680px}
+
+  .layout{
+    display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,.85fr);
+    gap:22px;align-items:start;
+  }
+  @media(max-width:900px){.layout{grid-template-columns:1fr}}
+
+  .stage{
+    background:var(--panel);border:1px solid var(--border);border-radius:16px;
+    padding:16px;box-shadow:0 2px 12px rgba(37,99,235,.04);
+  }
+  .stage svg{display:block;width:100%;height:auto;border-radius:12px}
+
+  .panel{
+    background:var(--panel);border:1px solid var(--border);border-radius:16px;
+    padding:22px 20px;box-shadow:0 2px 12px rgba(37,99,235,.04);
+    margin-bottom:16px;
+  }
+  .panel h3{
+    font-size:15px;margin-bottom:16px;display:flex;align-items:center;gap:8px;
+  }
+  .panel h3::before{
+    content:"";width:4px;height:14px;border-radius:2px;
+    background:linear-gradient(180deg,var(--blue),var(--cyan));
+  }
+
+  .slider-row{
+    display:flex;align-items:center;gap:12px;font-size:14px;color:var(--muted);
+    margin:4px 0 14px;
+  }
+  input[type=range]{flex:1;accent-color:var(--blue);height:4px}
+  .val-badge{
+    font-variant-numeric:tabular-nums;min-width:54px;text-align:right;
+    font-weight:700;color:var(--blue);
+  }
+
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap}
+  .btn-row button{flex:1}
+  button{
+    border:1px solid var(--border);background:var(--blue-soft);
+    color:var(--blue);padding:9px 14px;border-radius:10px;
+    font-size:13px;cursor:pointer;transition:.2s;font-family:inherit;
+    font-weight:600;
+  }
+  button:hover{background:#dbeafe;border-color:#93c5fd}
+  button:active{transform:translateY(1px)}
+  button.on{
+    background:linear-gradient(135deg,var(--blue),var(--cyan));
+    border:none;color:#fff;box-shadow:0 6px 16px rgba(37,99,235,.25);
+  }
+
+  .nature{
+    font-size:15px;font-weight:700;
+    padding:12px;border-radius:10px;text-align:center;
+    margin-bottom:14px;min-height:46px;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--blue-soft);color:var(--blue);
+    border-left:4px solid var(--blue);
+  }
+  .nature.real{background:#fef2f2;color:#b91c1c;border-left-color:#dc2626}
+  .nature.virtual{background:#fffbeb;color:#b45309;border-left-color:#f59e0b}
+  .nature.none{background:var(--blue-soft);color:var(--muted);border-left-color:#94a3b8}
+
+  .row{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:8px 0;border-bottom:1px dashed var(--border);
+    font-size:13px;color:var(--muted);
+  }
+  .row:last-child{border-bottom:none}
+  .row b{color:var(--blue);font-variant-numeric:tabular-nums;font-weight:700}
+
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{border:1px solid var(--border);padding:7px 5px;text-align:center}
+  th{background:var(--blue-soft);color:#1e3a8a;font-weight:700}
+  td{color:var(--muted)}
+
+  .legend{
+    display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;
+    font-size:12px;color:var(--muted);
+  }
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .line-swatch{width:16px;height:3px;border-radius:2px;display:inline-block}
+
+  footer{margin-top:48px;text-align:center;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <a class="back" href="../../">← 返回教学工坊</a>
+
+  <div class="badge">PHYSICS · 光学</div>
+  <h1>凸透镜成像 <span>互动演示</span></h1>
+  <p class="sub">拖动滑块改变物距，观察像的位置、大小、正倒和虚实。打开光路，看看三条特殊光线如何决定像的位置。</p>
+
+  <div class="layout">
+    <section class="stage">
+      <svg id="scene" viewBox="0 0 1000 520" aria-label="凸透镜成像示意图">
+        <defs>
+          <linearGradient id="lensGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#dbeafe"/>
+            <stop offset="50%" stop-color="#bfdbfe"/>
+            <stop offset="100%" stop-color="#dbeafe"/>
+          </linearGradient>
+        </defs>
+        <g id="sceneContent"></g>
+      </svg>
+    </section>
+
+    <aside>
+      <div class="panel">
+        <h3>调节物距</h3>
+        <div class="slider-row">
+          <span>u</span>
+          <input type="range" id="uRange" min="60" max="430" step="1" value="300">
+          <span class="val-badge" id="uBadge">300</span>
+        </div>
+        <div class="btn-row">
+          <button id="autoBtn">自动演示</button>
+          <button id="rayBtn" class="on">隐藏光路</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>成像情况</h3>
+        <div class="nature real" id="nature">倒立、缩小的实像</div>
+        <div class="row"><span>物距 u</span><b id="uText">3.00f</b></div>
+        <div class="row"><span>像距 v</span><b id="vText">1.50f</b></div>
+        <div class="row"><span>放大率 |v/u|</span><b id="mText">0.50</b></div>
+      </div>
+
+      <div class="panel">
+        <h3>凸透镜成像规律</h3>
+        <table>
+          <thead>
+            <tr><th>物距</th><th>像的性质</th><th>应用</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>u &gt; 2f</td><td>倒立、缩小实像</td><td>照相机</td></tr>
+            <tr><td>u = 2f</td><td>倒立、等大实像</td><td>—</td></tr>
+            <tr><td>f &lt; u &lt; 2f</td><td>倒立、放大实像</td><td>投影仪</td></tr>
+            <tr><td>u = f</td><td>不成像</td><td>—</td></tr>
+            <tr><td>u &lt; f</td><td>正立、放大虚像</td><td>放大镜</td></tr>
+          </tbody>
+        </table>
+        <div class="legend">
+          <span><i class="line-swatch" style="background:#f97316"></i>平行主光轴</span>
+          <span><i class="line-swatch" style="background:#10b981"></i>过光心</span>
+          <span><i class="line-swatch" style="background:#8b5cf6"></i>过焦点</span>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <footer>次元码农 · 教学工坊 &nbsp;|&nbsp; Powered by GitHub Pages</footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const NS = "http://www.w3.org/2000/svg";
+
+  /* ========== 几何常量 ========== */
+  const AXIS_Y = 300;
+  const LX     = 500;
+  const F      = 100;
+  const OBJ_H  = 80;
+  const U_MIN  = 60;
+  const U_MAX  = 430;
+  const LENS_H = 130;
+
+  /* ========== 状态 ========== */
+  const state = {
+    u: 300,
+    showRays: true,
+    playing: false
+  };
+  let rafId = null;
+
+  /* ========== DOM ========== */
+  const sceneContent = document.getElementById("sceneContent");
+  const uRange  = document.getElementById("uRange");
+  const uBadge  = document.getElementById("uBadge");
+  const uText   = document.getElementById("uText");
+  const vText   = document.getElementById("vText");
+  const mText   = document.getElementById("mText");
+  const natureEl = document.getElementById("nature");
+  const autoBtn = document.getElementById("autoBtn");
+  const rayBtn  = document.getElementById("rayBtn");
+
+  /* ========== 工具 ========== */
+  function mk(tag, attrs, text) {
+    const e = document.createElementNS(NS, tag);
+    if (attrs) for (const k in attrs) {
+      if (attrs[k] !== null && attrs[k] !== undefined) e.setAttribute(k, attrs[k]);
+    }
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function makeArrow(x1, y1, x2, y2, attrs, headFill) {
+    const g = mk("g");
+    g.appendChild(mk("line", Object.assign({ x1, y1, x2, y2 }, attrs)));
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    const len = 22, wid = 9;
+    const bx = x2 - len * Math.cos(ang);
+    const by = y2 - len * Math.sin(ang);
+    const p1 = { x: bx + wid * Math.sin(ang), y: by - wid * Math.cos(ang) };
+    const p2 = { x: bx - wid * Math.sin(ang), y: by + wid * Math.cos(ang) };
+    g.appendChild(mk("polygon", {
+      points: x2 + "," + y2 + " " + p1.x + "," + p1.y + " " + p2.x + "," + p2.y,
+      fill: headFill
+    }));
+    return g;
+  }
+
+  function measureBar(x1, x2, y, label, color) {
+    const g = mk("g");
+    const left = Math.min(x1, x2);
+    const right = Math.max(x1, x2);
+    g.appendChild(mk("line", {
+      x1: left, y1: y, x2: right, y2: y,
+      stroke: color, "stroke-width": 1.5
+    }));
+    g.appendChild(mk("line", {
+      x1: left, y1: y - 5, x2: left, y2: y + 5,
+      stroke: color, "stroke-width": 1.5
+    }));
+    g.appendChild(mk("line", {
+      x1: right, y1: y - 5, x2: right, y2: y + 5,
+      stroke: color, "stroke-width": 1.5
+    }));
+    g.appendChild(mk("text", {
+      x: (left + right) / 2, y: y - 9,
+      "text-anchor": "middle", "font-size": 13,
+      fill: color, "font-weight": 600
+    }, label));
+    return g;
+  }
+
+  function focalMark(x, label, isF) {
+    const g = mk("g");
+    g.appendChild(mk("circle", {
+      cx: x, cy: AXIS_Y, r: isF ? 4 : 3.5,
+      fill: isF ? "#f59e0b" : "#94a3b8"
+    }));
+    g.appendChild(mk("text", {
+      x: x, y: AXIS_Y + 24,
+      "text-anchor": "middle",
+      "font-size": 13,
+      fill: isF ? "#b45309" : "#64748b",
+      "font-weight": isF ? 700 : 400
+    }, label));
+    return g;
+  }
+
+  /* ========== 计算像 ========== */
+  function computeImage(u) {
+    if (Math.abs(u - F) <= 1.5) {
+      return { v: null, hImg: null, ix: null, iy: null, virtual: false };
+    }
+    const v = u * F / (u - F);
+    const hImg = -OBJ_H * v / u;
+    return {
+      v: v,
+      hImg: hImg,
+      ix: LX + v,
+      iy: AXIS_Y - hImg,
+      virtual: v < 0
+    };
+  }
+
+  /* ========== 绘制光路 ========== */
+  function drawRays(P, u, img) {
+    const g = mk("g");
+    const Q1 = { x: LX, y: P.y };
+    const O  = { x: LX, y: AXIS_Y };
+    const isVirtual = img.virtual && img.ix !== null;
+    const X_END = 975;
+
+    /* --- 光线 1：平行主光轴 → 过右焦点 --- */
+    g.appendChild(mk("line", {
+      x1: P.x, y1: P.y, x2: Q1.x, y2: Q1.y,
+      stroke: "#f97316", "stroke-width": 2
+    }));
+    const tA = (X_END - LX) / F;
+    g.appendChild(mk("line", {
+      x1: Q1.x, y1: Q1.y,
+      x2: Q1.x + F * tA, y2: Q1.y + OBJ_H * tA,
+      stroke: "#f97316", "stroke-width": 2
+    }));
+    if (isVirtual) {
+      g.appendChild(mk("line", {
+        x1: Q1.x, y1: Q1.y, x2: img.ix, y2: img.iy,
+        stroke: "#f97316", "stroke-width": 1.5, "stroke-dasharray": "6 6"
+      }));
+    }
+
+    /* --- 光线 2：过光心，方向不变 --- */
+    g.appendChild(mk("line", {
+      x1: P.x, y1: P.y, x2: O.x, y2: O.y,
+      stroke: "#10b981", "stroke-width": 2
+    }));
+    const tB = (X_END - LX) / u;
+    g.appendChild(mk("line", {
+      x1: O.x, y1: O.y,
+      x2: O.x + u * tB, y2: O.y + OBJ_H * tB,
+      stroke: "#10b981", "stroke-width": 2
+    }));
+    if (isVirtual) {
+      g.appendChild(mk("line", {
+        x1: O.x, y1: O.y, x2: img.ix, y2: img.iy,
+        stroke: "#10b981", "stroke-width": 1.5, "stroke-dasharray": "6 6"
+      }));
+    }
+
+    /* --- 光线 3：过左焦点 → 折射后平行主光轴 --- */
+    if (Math.abs(u - F) > 3) {
+      const q2y = AXIS_Y + F * OBJ_H / (u - F);
+      if (Math.abs(q2y - AXIS_Y) <= LENS_H - 4) {
+        const Q2 = { x: LX, y: q2y };
+        g.appendChild(mk("line", {
+          x1: P.x, y1: P.y, x2: Q2.x, y2: Q2.y,
+          stroke: "#8b5cf6", "stroke-width": 2
+        }));
+        g.appendChild(mk("line", {
+          x1: Q2.x, y1: Q2.y, x2: X_END, y2: Q2.y,
+          stroke: "#8b5cf6", "stroke-width": 2
+        }));
+        if (isVirtual) {
+          g.appendChild(mk("line", {
+            x1: Q2.x, y1: Q2.y, x2: img.ix, y2: img.iy,
+            stroke: "#8b5cf6", "stroke-width": 1.5, "stroke-dasharray": "6 6"
+          }));
+        }
+      }
+    }
+
+    sceneContent.appendChild(g);
+  }
+
+  /* ========== 主渲染 ========== */
+  function render() {
+    const u = state.u;
+    const ox = LX - u;
+    const objTopY = AXIS_Y - OBJ_H;
+    const P = { x: ox, y: objTopY };
+    const img = computeImage(u);
+
+    sceneContent.innerHTML = "";
+
+    /* 主光轴 */
+    sceneContent.appendChild(mk("line", {
+      x1: 30, y1: AXIS_Y, x2: 970, y2: AXIS_Y,
+      stroke: "#cbd5e1", "stroke-width": 2, "stroke-dasharray": "8 8"
+    }));
+
+    /* 焦点标记 */
+    sceneContent.appendChild(focalMark(LX - 2 * F, "2F"));
+    sceneContent.appendChild(focalMark(LX - F, "F", true));
+    sceneContent.appendChild(focalMark(LX + F, "F'", true));
+    sceneContent.appendChild(focalMark(LX + 2 * F, "2F'"));
+
+    /* 凸透镜 */
+    const lensPath = "M " + LX + "," + (AXIS_Y - LENS_H) +
+      " Q " + (LX + 80) + "," + AXIS_Y + " " + LX + "," + (AXIS_Y + LENS_H) +
+      " Q " + (LX - 80) + "," + AXIS_Y + " " + LX + "," + (AXIS_Y - LENS_H) + " Z";
+    sceneContent.appendChild(mk("path", {
+      d: lensPath,
+      fill: "url(#lensGrad)",
+      stroke: "#3b82f6",
+      "stroke-width": 2.5,
+      opacity: 0.85
+    }));
+    sceneContent.appendChild(mk("line", {
+      x1: LX, y1: AXIS_Y - LENS_H, x2: LX, y2: AXIS_Y + LENS_H,
+      stroke: "rgba(59,130,246,0.28)", "stroke-width": 1
+    }));
+    sceneContent.appendChild(mk("text", {
+      x: LX, y: AXIS_Y - LENS_H - 12,
+      "text-anchor": "middle", "font-size": 14,
+      fill: "#2563eb", "font-weight": 700
+    }, "凸透镜"));
+
+    /* 光路 */
+    if (state.showRays) drawRays(P, u, img);
+
+    /* 距离标注 */
+    sceneContent.appendChild(measureBar(ox, LX, 488, "u", "#2563eb"));
+    if (img.ix !== null && img.ix > 25 && img.ix < 975) {
+      sceneContent.appendChild(measureBar(LX, img.ix, 470,
+        "v", img.virtual ? "#d97706" : "#dc2626"));
+    }
+
+    /* 像 */
+    if (img.ix !== null) {
+      const inView = img.ix > 25 && img.ix < 975 && img.iy > 8 && img.iy < 512;
+      if (inView) {
+        const color = img.virtual ? "#d97706" : "#dc2626";
+        const attrs = {
+          stroke: color,
+          "stroke-width": 4,
+          "stroke-linecap": "round"
+        };
+        if (img.virtual) attrs["stroke-dasharray"] = "10 7";
+        sceneContent.appendChild(makeArrow(img.ix, AXIS_Y, img.ix, img.iy, attrs, color));
+
+        const labelY = img.virtual ? img.iy - 16 : Math.min(img.iy + 24, 506);
+        sceneContent.appendChild(mk("text", {
+          x: img.ix, y: labelY,
+          "text-anchor": "middle", "font-size": 14,
+          "font-weight": 700, fill: color
+        }, img.virtual ? "虚像" : "实像"));
+      } else {
+        sceneContent.appendChild(mk("text", {
+          x: img.ix > 975 ? 940 : 60,
+          y: 60,
+          "text-anchor": "middle", "font-size": 13,
+          fill: "#94a3b8"
+        }, "像在画面外"));
+      }
+    } else {
+      sceneContent.appendChild(mk("text", {
+        x: LX + 160, y: 100,
+        "text-anchor": "middle", "font-size": 15,
+        "font-weight": 700, fill: "#64748b"
+      }, "平行光射出，不成像"));
+    }
+
+    /* 物体 */
+    sceneContent.appendChild(makeArrow(ox, AXIS_Y, ox, objTopY, {
+      stroke: "#2563eb",
+      "stroke-width": 5,
+      "stroke-linecap": "round"
+    }, "#2563eb"));
+    sceneContent.appendChild(mk("text", {
+      x: ox, y: objTopY - 14,
+      "text-anchor": "middle", "font-size": 14,
+      "font-weight": 700, fill: "#1d4ed8"
+    }, "物体"));
+
+    /* 面板 */
+    updatePanel(u, img);
+  }
+
+  /* ========== 更新右侧面板 ========== */
+  function updatePanel(u, img) {
+    uBadge.textContent = u;
+
+    let nature, natureClass;
+    if (img.v === null) {
+      nature = "不成像（射出平行光）";
+      natureClass = "none";
+    } else if (u > 2 * F + 1.5) {
+      nature = "倒立、缩小的实像";
+      natureClass = "real";
+    } else if (u >= 2 * F - 1.5) {
+      nature = "倒立、等大的实像";
+      natureClass = "real";
+    } else if (u > F + 1.5) {
+      nature = "倒立、放大的实像";
+      natureClass = "real";
+    } else {
+      nature = "正立、放大的虚像";
+      natureClass = "virtual";
+    }
+    natureEl.textContent = nature;
+    natureEl.className = "nature " + natureClass;
+
+    uText.textContent = (u / F).toFixed(2) + "f";
+
+    if (img.v === null) {
+      vText.textContent = "→∞";
+      mText.textContent = "—";
+      return;
+    }
+
+    const vf = img.v / F;
+    if (Math.abs(vf) > 50) {
+      vText.textContent = (vf > 0 ? "+∞" : "−∞");
+    } else {
+      const sign = vf < 0 ? "−" : "";
+      const suffix = vf < 0 ? "（同侧）" : "";
+      vText.textContent = sign + Math.abs(vf).toFixed(2) + "f" + suffix;
+    }
+
+    mText.textContent = Math.abs(img.v / u).toFixed(2);
+  }
+
+  /* ========== 事件 ========== */
+  uRange.addEventListener("input", function () {
+    state.u = parseFloat(this.value);
+    render();
+  });
+
+  rayBtn.addEventListener("click", function () {
+    state.showRays = !state.showRays;
+    rayBtn.classList.toggle("on", state.showRays);
+    rayBtn.textContent = state.showRays ? "隐藏光路" : "显示光路";
+    render();
+  });
+
+  autoBtn.addEventListener("click", toggleAuto);
+
+  function toggleAuto() {
+    if (state.playing) {
+      state.playing = false;
+      autoBtn.classList.remove("on");
+      autoBtn.textContent = "自动演示";
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = null;
+      return;
+    }
+
+    state.playing = true;
+    autoBtn.classList.add("on");
+    autoBtn.textContent = "停止演示";
+
+    let dir = -1;
+
+    function step() {
+      if (!state.playing) return;
+
+      state.u += dir * 1.5;
+
+      if (state.u <= U_MIN) { state.u = U_MIN; dir = 1; }
+      if (state.u >= U_MAX) { state.u = U_MAX; dir = -1; }
+
+      uRange.value = state.u;
+      render();
+      rafId = requestAnimationFrame(step);
+    }
+
+    rafId = requestAnimationFrame(step);
+  }
+
+  /* ========== 启动 ========== */
+  render();
+})();
+</script>
+
+</body>
+</html>

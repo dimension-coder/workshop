@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>日食互动演示 · 教学工坊</title>
+<style>
+  :root{
+    --bg:#f6faff; --panel:#ffffff; --border:#dbeafe;
+    --text:#0f172a; --muted:#64748b;
+    --blue:#2563eb; --blue-soft:#eff6ff; --cyan:#06b6d4;
+    --glow:rgba(37,99,235,.12);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Inter","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    background:var(--bg); color:var(--text); min-height:100vh;
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(37,99,235,.08), transparent 40%),
+      radial-gradient(circle at 85% 0%, rgba(6,182,212,.08), transparent 35%);
+    line-height:1.6;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:40px 24px 56px}
+
+  .back{
+    display:inline-flex;align-items:center;gap:6px;font-size:13px;
+    color:var(--blue);text-decoration:none;margin-bottom:24px;
+    padding:6px 12px;border-radius:8px;transition:.2s;
+  }
+  .back:hover{background:var(--blue-soft)}
+
+  .badge{
+    display:inline-block;font-size:12px;letter-spacing:2px;
+    color:var(--blue);background:var(--blue-soft);
+    border:1px solid var(--border);border-radius:999px;
+    padding:5px 14px;margin-bottom:14px;
+  }
+  h1{font-size:28px;margin-bottom:8px;letter-spacing:.5px}
+  h1 span{color:var(--blue)}
+  .sub{color:var(--muted);font-size:14px;line-height:1.9;margin-bottom:28px;max-width:680px}
+
+  .layout{
+    display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,.85fr);
+    gap:22px;align-items:start;
+  }
+  @media(max-width:900px){.layout{grid-template-columns:1fr}}
+
+  .stage{
+    background:var(--panel);border:1px solid var(--border);border-radius:16px;
+    padding:16px;box-shadow:0 2px 12px rgba(37,99,235,.04);
+  }
+  .stage svg{display:block;width:100%;height:auto;border-radius:12px}
+
+  .panel{
+    background:var(--panel);border:1px solid var(--border);border-radius:16px;
+    padding:22px 20px;box-shadow:0 2px 12px rgba(37,99,235,.04);
+    margin-bottom:16px;
+  }
+  .panel h3{
+    font-size:15px;margin-bottom:16px;display:flex;align-items:center;gap:8px;
+  }
+  .panel h3::before{
+    content:"";width:4px;height:14px;border-radius:2px;
+    background:linear-gradient(180deg,var(--blue),var(--cyan));
+  }
+
+  .controls{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+  button{
+    border:1px solid var(--border);background:var(--blue-soft);
+    color:var(--blue);padding:8px 16px;border-radius:10px;
+    font-size:14px;cursor:pointer;transition:.2s;font-family:inherit;
+    font-weight:600;
+  }
+  button:hover{background:#dbeafe;border-color:#93c5fd}
+  button:active{transform:translateY(1px)}
+  button.primary{
+    background:linear-gradient(135deg,var(--blue),var(--cyan));
+    border:none;color:#fff;box-shadow:0 6px 16px rgba(37,99,235,.25);
+  }
+  button.primary:hover{box-shadow:0 8px 22px rgba(37,99,235,.32)}
+
+  .slider-row{
+    display:flex;align-items:center;gap:12px;font-size:14px;color:var(--muted);
+  }
+  input[type=range]{
+    flex:1;accent-color:var(--blue);height:4px;
+  }
+  .angle-badge{
+    font-variant-numeric:tabular-nums;min-width:58px;text-align:right;
+    font-weight:700;color:var(--blue);
+  }
+
+  .status{
+    font-size:14px;padding:14px 16px;border-radius:12px;
+    background:var(--blue-soft);border-left:4px solid #94a3b8;transition:.25s;
+  }
+  .status strong{display:block;font-size:15px;margin-bottom:4px;color:var(--text)}
+  .status span{color:var(--muted);line-height:1.8}
+  .status.solar{border-left-color:#dc2626;background:#fef2f2}
+  .status.partial{border-left-color:#f59e0b;background:#fffbeb}
+  .status.none{border-left-color:#94a3b8;background:var(--blue-soft)}
+
+  .sky-title{
+    font-size:13px;color:var(--muted);margin-bottom:10px;font-weight:600;
+    letter-spacing:.5px;
+  }
+  #sky{
+    width:100%;max-width:260px;height:auto;display:block;margin:0 auto;
+    border-radius:12px;
+  }
+  .legend{
+    display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;
+    font-size:12px;color:var(--muted);
+  }
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+
+  footer{
+    margin-top:48px;text-align:center;color:var(--muted);font-size:12px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <a class="back" href="../">← 返回教学工坊</a>
+
+  <div class="badge">PHYSICS · 光学</div>
+  <h1>日食是<span>怎么发生的</span></h1>
+  <p class="sub">拖动滑块，让月球从太阳和地球之间经过。观察月球的影子落在地球上，以及从地球上看太阳的变化。</p>
+
+  <div class="layout">
+    <!-- 主场景 -->
+    <section class="stage">
+      <svg id="scene" viewBox="0 0 1000 540" aria-label="日食几何示意图">
+        <defs id="sceneDefs"></defs>
+        <g id="sceneContent"></g>
+      </svg>
+    </section>
+
+    <!-- 控制面板 -->
+    <aside>
+      <div class="panel">
+        <h3>参数调节</h3>
+        <div class="controls">
+          <button id="playBtn" class="primary">▶ 播放</button>
+          <button id="resetBtn">重置</button>
+        </div>
+        <div class="slider-row">
+          <span>月球位置</span>
+          <input type="range" id="angleRange" min="-20" max="20" step="0.5" value="0">
+          <span class="angle-badge" id="angleVal">0.0°</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>当前状态</h3>
+        <div class="status solar" id="status">
+          <strong>日全食</strong>
+          <span>月球完全挡住太阳，本影区的人看到日全食。</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>从地球上看太阳</h3>
+        <svg id="sky" viewBox="0 0 300 300"></svg>
+        <div class="legend">
+          <span><i class="dot" style="background:#fbbf24"></i>太阳</span>
+          <span><i class="dot" style="background:#0f172a"></i>月球</span>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <footer>次元码农 · 教学工坊 &nbsp;|&nbsp; Powered by GitHub Pages</footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const NS = "http://www.w3.org/2000/svg";
+
+  /* ---------- 场景几何常量 ---------- */
+  const SUN   = { x: 110, y: 270, r: 48 };
+  const EARTH = { x: 740, y: 270, r: 32 };
+  const MOON_ORBIT = 170;
+  const MOON_R = 22;
+  const MAX_DELTA = 20;
+
+  /* ---------- 状态 ---------- */
+  let deltaTheta = 0;
+  let playing = false;
+  let animId = null;
+  let direction = 1;
+
+  /* ---------- DOM ---------- */
+  const sceneDefs = document.getElementById("sceneDefs");
+  const sceneContent = document.getElementById("sceneContent");
+  const skyEl = document.getElementById("sky");
+  const rangeEl = document.getElementById("angleRange");
+  const angleVal = document.getElementById("angleVal");
+  const statusEl = document.getElementById("status");
+  const playBtn = document.getElementById("playBtn");
+  const resetBtn = document.getElementById("resetBtn");
+
+  /* ---------- 工具函数 ---------- */
+  function mk(tag, attrs, text) {
+    const e = document.createElementNS(NS, tag);
+    if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function circle(cx, cy, r, fill, extra) {
+    return mk("circle", Object.assign({ cx, cy, r, fill }, extra || {}));
+  }
+  function polygon(points, attrs) {
+    return mk("polygon", Object.assign({
+      points: points.map(p => p.x.toFixed(1) + "," + p.y.toFixed(1)).join(" ")
+    }, attrs || {}));
+  }
+  function text(x, y, str, attrs) {
+    return mk("text", Object.assign({
+      x, y, "font-size": 14, "text-anchor": "middle"
+    }, attrs || {}), str);
+  }
+
+  /* ---------- 月球位置 ---------- */
+  function getMoon() {
+    const theta = (180 + deltaTheta) * Math.PI / 180;
+    return {
+      x: EARTH.x + MOON_ORBIT * Math.cos(theta),
+      y: EARTH.y + MOON_ORBIT * Math.sin(theta),
+      r: MOON_R
+    };
+  }
+
+  /* ---------- 阴影计算 ---------- */
+  function computeShadow() {
+    const moon = getMoon();
+    const dx = moon.x - SUN.x;
+    const dy = moon.y - SUN.y;
+    const D = Math.hypot(dx, dy) || 1;
+    const ux = dx / D;
+    const uy = dy / D;
+    const px = -uy;
+    const py = ux;
+
+    const L = MOON_R * D / (SUN.r - MOON_R);
+    const tip = { x: moon.x + ux * L, y: moon.y + uy * L };
+
+    const proj = (EARTH.x - moon.x) * ux + (EARTH.y - moon.y) * uy;
+
+    let umbraR = 0;
+    if (proj < L) umbraR = MOON_R * (L - proj) / L;
+
+    const penumbraR = MOON_R + (SUN.r + MOON_R) * proj / D;
+
+    let shadowCenterY = moon.y;
+    if (Math.abs(ux) > 1e-6) {
+      shadowCenterY = moon.y + uy * (EARTH.x - moon.x) / ux;
+    }
+
+    const distCenter = Math.abs(shadowCenterY - EARTH.y);
+    const umbraHits = umbraR > 0 && distCenter < EARTH.r + umbraR;
+    const penumbraHits = distCenter < EARTH.r + penumbraR;
+
+    return {
+      moon, D, ux, uy, px, py, L, tip, proj,
+      umbraR, penumbraR, shadowCenterY,
+      umbraHits, penumbraHits
+    };
+  }
+
+  /* ---------- 绘制主场景 ---------- */
+  function drawScene() {
+    const s = computeShadow();
+    const moon = s.moon;
+
+    sceneDefs.innerHTML = "";
+    sceneContent.innerHTML = "";
+
+    const clipEarth = mk("clipPath", { id: "clipEarth" });
+    clipEarth.appendChild(circle(EARTH.x, EARTH.y, EARTH.r, "black"));
+    sceneDefs.appendChild(clipEarth);
+
+    const sunTop  = { x: SUN.x + s.px * SUN.r,  y: SUN.y + s.py * SUN.r };
+    const sunBot  = { x: SUN.x - s.px * SUN.r,  y: SUN.y - s.py * SUN.r };
+    const moonTop = { x: moon.x + s.px * MOON_R, y: moon.y + s.py * MOON_R };
+    const moonBot = { x: moon.x - s.px * MOON_R, y: moon.y - s.py * MOON_R };
+
+    const farX = 1000;
+    function extend(from, through) {
+      const dx = through.x - from.x;
+      const dy = through.y - from.y;
+      if (Math.abs(dx) < 1e-6) return { x: farX, y: through.y };
+      const t = (farX - through.x) / dx;
+      return { x: farX, y: through.y + t * dy };
+    }
+    const pFar1 = extend(sunTop, moonBot);
+    const pFar2 = extend(sunBot, moonTop);
+
+    // 半影锥
+    sceneContent.appendChild(polygon([moonTop, pFar2, pFar1, moonBot], {
+      fill: "rgba(100,116,139,0.10)",
+      stroke: "rgba(100,116,139,0.18)",
+      "stroke-width": 1
+    }));
+
+    // 本影锥
+    sceneContent.appendChild(polygon([moonTop, s.tip, moonBot], {
+      fill: "rgba(30,41,59,0.38)",
+      stroke: "rgba(30,41,59,0.28)",
+      "stroke-width": 1
+    }));
+
+    // 月球轨道
+    sceneContent.appendChild(mk("circle", {
+      cx: EARTH.x, cy: EARTH.y, r: MOON_ORBIT,
+      fill: "none",
+      stroke: "rgba(37,99,235,0.18)",
+      "stroke-width": 1.5,
+      "stroke-dasharray": "6 8"
+    }));
+
+    // 太阳
+    const sunGlow = mk("radialGradient", { id: "sunGlow" });
+    sunGlow.appendChild(mk("stop", { offset: "0%", "stop-color": "#fbbf24", "stop-opacity": "0.5" }));
+    sunGlow.appendChild(mk("stop", { offset: "100%", "stop-color": "#fbbf24", "stop-opacity": "0" }));
+    sceneDefs.appendChild(sunGlow);
+
+    const sunGrad = mk("radialGradient", { id: "sunGrad" });
+    sunGrad.appendChild(mk("stop", { offset: "0%", "stop-color": "#fef3c7" }));
+    sunGrad.appendChild(mk("stop", { offset: "60%", "stop-color": "#fbbf24" }));
+    sunGrad.appendChild(mk("stop", { offset: "100%", "stop-color": "#f59e0b" }));
+    sceneDefs.appendChild(sunGrad);
+
+    sceneContent.appendChild(circle(SUN.x, SUN.y, SUN.r * 2.2, "url(#sunGlow)"));
+    sceneContent.appendChild(circle(SUN.x, SUN.y, SUN.r, "url(#sunGrad)"));
+    sceneContent.appendChild(text(SUN.x, SUN.y + SUN.r + 28, "太阳", {
+      "font-size": 16, "font-weight": 700, fill: "#b45309"
+    }));
+
+    // 地球
+    const earthGrad = mk("radialGradient", { id: "earthGrad", cx: "38%", cy: "32%" });
+    earthGrad.appendChild(mk("stop", { offset: "0%", "stop-color": "#93c5fd" }));
+    earthGrad.appendChild(mk("stop", { offset: "55%", "stop-color": "#3b82f6" }));
+    earthGrad.appendChild(mk("stop", { offset: "100%", "stop-color": "#1d4ed8" }));
+    sceneDefs.appendChild(earthGrad);
+
+    sceneContent.appendChild(circle(EARTH.x, EARTH.y, EARTH.r, "url(#earthGrad)"));
+    sceneContent.appendChild(text(EARTH.x, EARTH.y + EARTH.r + 26, "地球", {
+      "font-size": 16, "font-weight": 700, fill: "#1e40af"
+    }));
+
+    // 半影区
+    if (s.penumbraHits) {
+      const g = mk("g", { "clip-path": "url(#clipEarth)" });
+      g.appendChild(circle(EARTH.x, s.shadowCenterY, s.penumbraR, "rgba(245,158,11,0.45)"));
+      sceneContent.appendChild(g);
+    }
+
+    // 本影区
+    if (s.umbraHits) {
+      const g = mk("g", { "clip-path": "url(#clipEarth)" });
+      g.appendChild(circle(EARTH.x, s.shadowCenterY, s.umbraR, "rgba(220,38,38,0.85)"));
+      sceneContent.appendChild(g);
+    }
+
+    // 月球
+    const moonGrad = mk("radialGradient", { id: "moonGrad", cx: "38%", cy: "32%" });
+    moonGrad.appendChild(mk("stop", { offset: "0%", "stop-color": "#f1f5f9" }));
+    moonGrad.appendChild(mk("stop", { offset: "60%", "stop-color": "#cbd5e1" }));
+    moonGrad.appendChild(mk("stop", { offset: "100%", "stop-color": "#94a3b8" }));
+    sceneDefs.appendChild(moonGrad);
+
+    sceneContent.appendChild(circle(moon.x, moon.y, MOON_R, "url(#moonGrad)"));
+    sceneContent.appendChild(text(moon.x, moon.y - MOON_R - 12, "月球", {
+      "font-size": 15, "font-weight": 700, fill: "#475569"
+    }));
+  }
+
+  /* ---------- 绘制天空视图 ---------- */
+  function drawSky() {
+    skyEl.innerHTML = "";
+    const cx = 150, cy = 150;
+    const sunR = 40, moonR = 46;
+    const offset = deltaTheta * 7;
+
+    skyEl.appendChild(mk("rect", { x: 0, y: 0, width: 300, height: 300, fill: "#0b1220" }));
+
+    const defs = mk("defs");
+    const sunGrad = mk("radialGradient", { id: "skySunGrad" });
+    sunGrad.appendChild(mk("stop", { offset: "0%", "stop-color": "#fff7ed" }));
+    sunGrad.appendChild(mk("stop", { offset: "50%", "stop-color": "#fcd34d" }));
+    sunGrad.appendChild(mk("stop", { offset: "100%", "stop-color": "#f59e0b" }));
+    defs.appendChild(sunGrad);
+    skyEl.appendChild(defs);
+
+    skyEl.appendChild(circle(cx, cy, sunR, "url(#skySunGrad)"));
+    skyEl.appendChild(circle(cx + offset, cy, moonR, "#0f172a"));
+  }
+
+  /* ---------- 更新状态 ---------- */
+  function updateStatus() {
+    const s = computeShadow();
+    statusEl.className = "status";
+
+    if (s.umbraHits) {
+      statusEl.classList.add("solar");
+      statusEl.innerHTML =
+        "<strong>日全食</strong>" +
+        "<span>月球完全挡住太阳。地球本影区（红色）的人看到太阳被完全遮住。</span>";
+    } else if (s.penumbraHits) {
+      statusEl.classList.add("partial");
+      statusEl.innerHTML =
+        "<strong>日偏食</strong>" +
+        "<span>月球只挡住一部分太阳。地球半影区（橙色）的人看到太阳缺了一块。</span>";
+    } else {
+      statusEl.classList.add("none");
+      statusEl.innerHTML =
+        "<strong>没有日食</strong>" +
+        "<span>月球偏离了太阳—地球的连线，影子没有落到地球上。</span>";
+    }
+  }
+
+  /* ---------- 统一更新 ---------- */
+  function update() {
+    angleVal.textContent = deltaTheta.toFixed(1) + "°";
+    rangeEl.value = deltaTheta;
+    drawScene();
+    drawSky();
+    updateStatus();
+  }
+
+  /* ---------- 交互 ---------- */
+  rangeEl.addEventListener("input", function () {
+    deltaTheta = parseFloat(this.value);
+    update();
+  });
+
+  playBtn.addEventListener("click", function () {
+    playing = !playing;
+    if (playing) {
+      playBtn.textContent = "⏸ 暂停";
+      animate();
+    } else {
+      playBtn.textContent = "▶ 播放";
+      if (animId) cancelAnimationFrame(animId);
+      animId = null;
+    }
+  });
+
+  resetBtn.addEventListener("click", function () {
+    deltaTheta = 0;
+    direction = 1;
+    update();
+  });
+
+  function animate() {
+    if (!playing) return;
+    deltaTheta += direction * 0.15;
+    if (deltaTheta >= MAX_DELTA) { deltaTheta = MAX_DELTA; direction = -1; }
+    if (deltaTheta <= -MAX_DELTA) { deltaTheta = -MAX_DELTA; direction = 1; }
+    update();
+    animId = requestAnimationFrame(animate);
+  }
+
+  update();
+})();
+</script>
+
+</body>
+</html>

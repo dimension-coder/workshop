@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>平面镜成像 · 教学工坊</title>
+<style>
+  :root{
+    --bg:#f6faff; --panel:#ffffff; --border:#dbeafe;
+    --text:#0f172a; --muted:#64748b;
+    --blue:#2563eb; --blue-soft:#eff6ff; --cyan:#06b6d4;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Inter","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    background:var(--bg); color:var(--text); min-height:100vh;
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(37,99,235,.08), transparent 40%),
+      radial-gradient(circle at 85% 0%, rgba(6,182,212,.08), transparent 35%);
+    line-height:1.6;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:40px 24px 56px}
+
+  .back{
+    display:inline-flex;align-items:center;gap:6px;font-size:13px;
+    color:var(--blue);text-decoration:none;margin-bottom:24px;
+    padding:6px 12px;border-radius:8px;transition:.2s;
+  }
+  .back:hover{background:var(--blue-soft)}
+
+  .badge{
+    display:inline-block;font-size:12px;letter-spacing:2px;
+    color:var(--blue);background:var(--blue-soft);
+    border:1px solid var(--border);border-radius:999px;
+    padding:5px 14px;margin-bottom:14px;
+  }
+  h1{font-size:28px;margin-bottom:8px;letter-spacing:.5px}
+  h1 span{color:var(--blue)}
+  .sub{color:var(--muted);font-size:14px;line-height:1.9;margin-bottom:28px;max-width:680px}
+
+  .layout{
+    display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,.85fr);
+    gap:22px;align-items:start;
+  }
+  @media(max-width:900px){.layout{grid-template-columns:1fr}}
+
+  .stage{
+    background:var(--panel);border:1px solid var(--border);border-radius:16px;
+    padding:16px;box-shadow:0 2px 12px rgba(37,99,235,.04);
+  }
+  .stage svg{
+    display:block;width:100%;height:auto;border-radius:12px;
+    touch-action:none;cursor:grab;
+  }
+  .stage svg:active{cursor:grabbing}
+
+  .panel{
+    background:var(--panel);border:1px solid var(--border);border-radius:16px;
+    padding:22px 20px;box-shadow:0 2px 12px rgba(37,99,235,.04);
+    margin-bottom:16px;
+  }
+  .panel h3{
+    font-size:15px;margin-bottom:16px;display:flex;align-items:center;gap:8px;
+  }
+  .panel h3::before{
+    content:"";width:4px;height:14px;border-radius:2px;
+    background:linear-gradient(180deg,var(--blue),var(--cyan));
+  }
+  .panel p{font-size:13px;color:var(--muted);line-height:1.8;margin-bottom:14px}
+
+  button{
+    border:1px solid var(--border);background:var(--blue-soft);
+    color:var(--blue);padding:9px 16px;border-radius:10px;
+    font-size:13px;cursor:pointer;transition:.2s;font-family:inherit;
+    font-weight:600;width:100%;
+  }
+  button:hover{background:#dbeafe;border-color:#93c5fd}
+  button.on{
+    background:linear-gradient(135deg,var(--blue),var(--cyan));
+    border:none;color:#fff;box-shadow:0 6px 16px rgba(37,99,235,.25);
+  }
+
+  .row{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:8px 0;border-bottom:1px dashed var(--border);
+    font-size:13px;color:var(--muted);
+  }
+  .row:last-child{border-bottom:none}
+  .row b{color:var(--blue);font-variant-numeric:tabular-nums;font-weight:700}
+
+  ul{margin:0;padding-left:18px;font-size:13px;color:var(--muted);line-height:2}
+  li::marker{color:var(--blue)}
+
+  footer{margin-top:48px;text-align:center;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <a class="back" href="../../">← 返回教学工坊</a>
+
+  <div class="badge">PHYSICS · 光学</div>
+  <h1>平面镜成像 <span>互动演示</span></h1>
+  <p class="sub">拖动左侧的蓝色箭头，观察它在镜中的像。虚线表示像的位置，注意像与物体关于镜面对称。</p>
+
+  <div class="layout">
+    <section class="stage">
+      <svg id="scene" viewBox="0 0 1000 600" aria-label="平面镜成像示意图">
+        <defs>
+          <linearGradient id="glassGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#f1f5f9"/>
+            <stop offset="40%" stop-color="#e2e8f0"/>
+            <stop offset="70%" stop-color="#cbd5e1"/>
+            <stop offset="100%" stop-color="#e2e8f0"/>
+          </linearGradient>
+        </defs>
+        <g id="sceneContent"></g>
+      </svg>
+    </section>
+
+    <aside>
+      <div class="panel">
+        <h3>操作</h3>
+        <p>用鼠标或手指按住蓝色箭头拖动，松开即停。像会自动保持对称位置。</p>
+        <button id="rayBtn">显示光路</button>
+      </div>
+
+      <div class="panel">
+        <h3>实时数据</h3>
+        <div class="row"><span>物到镜面距离</span><b id="d1">200</b></div>
+        <div class="row"><span>像到镜面距离</span><b id="d2">200</b></div>
+        <div class="row"><span>物高</span><b>130</b></div>
+        <div class="row"><span>像高</span><b>130</b></div>
+      </div>
+
+      <div class="panel">
+        <h3>成像规律</h3>
+        <ul>
+          <li>像与物大小相等</li>
+          <li>像到镜面距离 = 物到镜面距离</li>
+          <li>像与物的连线垂直于镜面</li>
+          <li>像是虚像，不能用光屏承接</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+
+  <footer>次元码农 · 教学工坊 &nbsp;|&nbsp; Powered by GitHub Pages</footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const NS = "http://www.w3.org/2000/svg";
+
+  /* ---------- 常量 ---------- */
+  const MIRROR_X      = 520;
+  const MIRROR_TOP    = 70;
+  const MIRROR_BOTTOM = 530;
+  const OBJ_H         = 130;
+  const EYE           = { x: 150, y: 140 };
+
+  /* ---------- 状态 ---------- */
+  let obj = { x: 320, y: 420 };
+  let showRays = false;
+  let drag = null;
+
+  /* ---------- DOM ---------- */
+  const svg          = document.getElementById("scene");
+  const sceneContent = document.getElementById("sceneContent");
+  const rayBtn       = document.getElementById("rayBtn");
+  const d1El         = document.getElementById("d1");
+  const d2El         = document.getElementById("d2");
+
+  /* ---------- 工具 ---------- */
+  function mk(tag, attrs, text) {
+    const e = document.createElementNS(NS, tag);
+    if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function text(x, y, str, attrs) {
+    return mk("text", Object.assign({
+      x: x, y: y,
+      "text-anchor": "middle",
+      "font-size": 14,
+      fill: "#475569",
+      "font-family": "Inter, PingFang SC, Microsoft YaHei, sans-serif"
+    }, attrs || {}), str);
+  }
+  function clamp(v, a, b) {
+    return Math.max(a, Math.min(b, v));
+  }
+
+  function makeArrow(x1, y1, x2, y2, lineAttrs, headFill) {
+    const g = mk("g");
+    g.appendChild(mk("line", Object.assign({
+      x1: x1, y1: y1, x2: x2, y2: y2
+    }, lineAttrs)));
+
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    const len = 26, wid = 11;
+    const bx = x2 - len * Math.cos(ang);
+    const by = y2 - len * Math.sin(ang);
+    const p1 = { x: bx + wid * Math.sin(ang), y: by - wid * Math.cos(ang) };
+    const p2 = { x: bx - wid * Math.sin(ang), y: by + wid * Math.cos(ang) };
+
+    g.appendChild(mk("polygon", {
+      points: x2 + "," + y2 + " " + p1.x + "," + p1.y + " " + p2.x + "," + p2.y,
+      fill: headFill
+    }));
+    return g;
+  }
+
+  function measureBar(x1, x2, y, label) {
+    const g = mk("g");
+    const left = Math.min(x1, x2);
+    const right = Math.max(x1, x2);
+
+    g.appendChild(mk("line", {
+      x1: left, y1: y, x2: right, y2: y,
+      stroke: "#94a3b8", "stroke-width": 1.5
+    }));
+    g.appendChild(mk("polygon", {
+      points: left + "," + y + " " + (left + 10) + "," + (y - 5) + " " + (left + 10) + "," + (y + 5),
+      fill: "#94a3b8"
+    }));
+    g.appendChild(mk("polygon", {
+      points: right + "," + y + " " + (right - 10) + "," + (y - 5) + " " + (right - 10) + "," + (y + 5),
+      fill: "#94a3b8"
+    }));
+    g.appendChild(text((left + right) / 2, y - 12, label, {
+      "font-size": 13,
+      fill: "#64748b"
+    }));
+    return g;
+  }
+
+  /* ---------- 渲染 ---------- */
+  function render() {
+    sceneContent.innerHTML = "";
+
+    const ox = obj.x;
+    const oy = obj.y;
+    const tipY = oy - OBJ_H;
+    const ix = 2 * MIRROR_X - ox;
+
+    /* 1. 像（虚线箭头） */
+    sceneContent.appendChild(makeArrow(ix, oy, ix, tipY, {
+      stroke: "#93c5fd",
+      "stroke-width": 4,
+      "stroke-dasharray": "12 8",
+      "stroke-linecap": "round"
+    }, "#93c5fd"));
+
+    /* 2. 物与像顶端的水平虚线 */
+    sceneContent.appendChild(mk("line", {
+      x1: ox, y1: tipY, x2: ix, y2: tipY,
+      stroke: "#cbd5e1",
+      "stroke-width": 1.5,
+      "stroke-dasharray": "7 6"
+    }));
+
+    /* 3. 镜面交点标记 */
+    sceneContent.appendChild(mk("circle", {
+      cx: MIRROR_X, cy: tipY, r: 4, fill: "#64748b"
+    }));
+
+    /* 4. 平面镜（玻璃板） */
+    sceneContent.appendChild(mk("rect", {
+      x: MIRROR_X - 7,
+      y: MIRROR_TOP,
+      width: 14,
+      height: MIRROR_BOTTOM - MIRROR_TOP,
+      rx: 7,
+      fill: "url(#glassGrad)",
+      stroke: "#94a3b8",
+      "stroke-width": 1.5
+    }));
+    sceneContent.appendChild(mk("rect", {
+      x: MIRROR_X - 3,
+      y: MIRROR_TOP + 12,
+      width: 2.5,
+      height: MIRROR_BOTTOM - MIRROR_TOP - 24,
+      rx: 1.25,
+      fill: "#ffffff",
+      opacity: 0.9
+    }));
+    sceneContent.appendChild(text(MIRROR_X, MIRROR_TOP - 22, "平面镜", {
+      "font-size": 16,
+      "font-weight": 700,
+      fill: "#2563eb"
+    }));
+
+    /* 5. 物体 */
+    sceneContent.appendChild(makeArrow(ox, oy, ox, tipY, {
+      stroke: "#2563eb",
+      "stroke-width": 5,
+      "stroke-linecap": "round"
+    }, "#2563eb"));
+
+    sceneContent.appendChild(text(ox, oy + 32, "物体", {
+      "font-size": 15,
+      "font-weight": 700,
+      fill: "#1d4ed8"
+    }));
+    sceneContent.appendChild(text(ix, oy + 32, "像", {
+      "font-size": 15,
+      "font-weight": 700,
+      fill: "#60a5fa"
+    }));
+
+    /* 6. 距离标注 */
+    sceneContent.appendChild(measureBar(ox, MIRROR_X, 575, "物距"));
+    sceneContent.appendChild(measureBar(MIRROR_X, ix, 575, "像距"));
+
+    /* 7. 光路 */
+    if (showRays) {
+      const t = (MIRROR_X - EYE.x) / (ix - EYE.x);
+      const ry = EYE.y + t * (tipY - EYE.y);
+
+      if (ry > MIRROR_TOP + 12 && ry < MIRROR_BOTTOM - 12) {
+        sceneContent.appendChild(mk("line", {
+          x1: ox, y1: tipY, x2: MIRROR_X, y2: ry,
+          stroke: "#f59e0b", "stroke-width": 2.5
+        }));
+        sceneContent.appendChild(mk("line", {
+          x1: MIRROR_X, y1: ry, x2: EYE.x, y2: EYE.y,
+          stroke: "#f59e0b", "stroke-width": 2.5
+        }));
+        sceneContent.appendChild(mk("line", {
+          x1: MIRROR_X, y1: ry, x2: ix, y2: tipY,
+          stroke: "#fbbf24", "stroke-width": 1.5,
+          "stroke-dasharray": "6 6", opacity: 0.9
+        }));
+        sceneContent.appendChild(mk("circle", {
+          cx: MIRROR_X, cy: ry, r: 4, fill: "#f59e0b"
+        }));
+      }
+
+      sceneContent.appendChild(mk("circle", {
+        cx: EYE.x, cy: EYE.y, r: 15,
+        fill: "#fff", stroke: "#475569", "stroke-width": 2
+      }));
+      sceneContent.appendChild(mk("circle", {
+        cx: EYE.x, cy: EYE.y, r: 6, fill: "#475569"
+      }));
+      sceneContent.appendChild(text(EYE.x, EYE.y - 26, "眼睛", {
+        "font-size": 13, fill: "#64748b"
+      }));
+    }
+
+    /* 8. 数据面板 */
+    const d = MIRROR_X - ox;
+    d1El.textContent = d.toFixed(0);
+    d2El.textContent = d.toFixed(0);
+  }
+
+  /* ---------- 坐标转换 ---------- */
+  function toSVG(evt) {
+    const pt = svg.createSVGPoint();
+    pt.x = evt.clientX;
+    pt.y = evt.clientY;
+    return pt.matrixTransform(svg.getScreenCTM().inverse());
+  }
+
+  /* ---------- 拖拽 ---------- */
+  svg.addEventListener("pointerdown", function (e) {
+    const p = toSVG(e);
+    const tipY = obj.y - OBJ_H;
+    if (p.x > obj.x - 35 && p.x < obj.x + 35 &&
+        p.y > tipY - 40 && p.y < obj.y + 35) {
+      drag = { dx: p.x - obj.x, dy: p.y - obj.y };
+      svg.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    }
+  });
+
+  svg.addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    const p = toSVG(e);
+    obj.x = clamp(p.x - drag.dx, 180, 440);
+    obj.y = clamp(p.y - drag.dy, 280, 500);
+    render();
+  });
+
+  svg.addEventListener("pointerup", function () { drag = null; });
+  svg.addEventListener("pointercancel", function () { drag = null; });
+
+  /* ---------- 按钮 ---------- */
+  rayBtn.addEventListener("click", function () {
+    showRays = !showRays;
+    rayBtn.classList.toggle("on", showRays);
+    rayBtn.textContent = showRays ? "隐藏光路" : "显示光路";
+    render();
+  });
+
+  render();
+})();
+</script>
+
+</body>
+</html>

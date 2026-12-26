@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>初高中函数曲线总览 · 教学工坊</title>
+<style>
+  :root{
+    --bg:#f6faff; --panel:#ffffff; --border:#dbeafe;
+    --text:#0f172a; --muted:#64748b;
+    --blue:#2563eb; --blue-soft:#eff6ff; --cyan:#06b6d4;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Inter","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    background:var(--bg); color:var(--text); min-height:100vh;
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(37,99,235,.08), transparent 40%),
+      radial-gradient(circle at 85% 0%, rgba(6,182,212,.08), transparent 35%);
+    line-height:1.6;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:40px 24px 56px}
+
+  .back{
+    display:inline-flex;align-items:center;gap:6px;font-size:13px;
+    color:var(--blue);text-decoration:none;margin-bottom:24px;
+    padding:6px 12px;border-radius:8px;transition:.2s;
+  }
+  .back:hover{background:var(--blue-soft)}
+
+  .badge{
+    display:inline-block;font-size:12px;letter-spacing:2px;
+    color:var(--blue);background:var(--blue-soft);
+    border:1px solid var(--border);border-radius:999px;
+    padding:5px 14px;margin-bottom:14px;
+  }
+  h1{font-size:28px;margin-bottom:8px;letter-spacing:.5px}
+  h1 span{color:var(--blue)}
+  .sub{color:var(--muted);font-size:14px;line-height:1.9;margin-bottom:28px;max-width:680px}
+
+  .layout{
+    display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,.85fr);
+    gap:22px;align-items:start;
+  }
+  @media(max-width:900px){.layout{grid-template-columns:1fr}}
+
+  .stage{
+    background:var(--panel);border:1px solid var(--border);border-radius:16px;
+    padding:16px;box-shadow:0 2px 12px rgba(37,99,235,.04);
+  }
+  .stage canvas{
+    display:block;width:100%;height:clamp(320px,55vh,520px);
+    border-radius:12px;cursor:crosshair;
+  }
+
+  .panel{
+    background:var(--panel);border:1px solid var(--border);border-radius:16px;
+    padding:22px 20px;box-shadow:0 2px 12px rgba(37,99,235,.04);
+    margin-bottom:16px;
+  }
+  .panel h3{
+    font-size:15px;margin-bottom:16px;display:flex;align-items:center;gap:8px;
+  }
+  .panel h3::before{
+    content:"";width:4px;height:14px;border-radius:2px;
+    background:linear-gradient(180deg,var(--blue),var(--cyan));
+  }
+
+  select{
+    width:100%;padding:10px 12px;
+    border:1px solid var(--border);border-radius:10px;
+    font-size:14px;background:#fff;color:var(--text);
+    font-family:inherit;cursor:pointer;outline:none;transition:.2s;
+  }
+  select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+
+  .tag{
+    display:inline-block;font-size:11px;letter-spacing:1px;
+    color:var(--blue);background:var(--blue-soft);
+    border:1px solid var(--border);border-radius:999px;
+    padding:3px 10px;margin-top:10px;
+  }
+
+  .slider-row{
+    display:flex;align-items:center;gap:12px;font-size:14px;color:var(--muted);
+    margin:4px 0 14px;
+  }
+  input[type=range]{flex:1;accent-color:var(--blue);height:4px}
+  .val-badge{
+    font-variant-numeric:tabular-nums;min-width:48px;text-align:right;
+    font-weight:700;color:var(--blue);
+  }
+
+  .formula{
+    font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;
+    font-size:14px;font-weight:700;padding:12px;
+    border-radius:10px;text-align:center;
+    background:var(--blue-soft);color:var(--blue);
+    border:1px solid var(--border);margin-top:12px;
+    letter-spacing:.5px;
+  }
+
+  .summary{
+    font-size:12.5px;line-height:1.8;color:var(--muted);
+  }
+  .summary ul{padding-left:18px;margin:0}
+  .summary li{margin-bottom:4px}
+
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .btn-row button{flex:1}
+  button{
+    border:1px solid var(--border);background:var(--blue-soft);
+    color:var(--blue);padding:9px 14px;border-radius:10px;
+    font-size:13px;cursor:pointer;transition:.2s;font-family:inherit;
+    font-weight:600;
+  }
+  button:hover{background:#dbeafe;border-color:#93c5fd}
+  button:active{transform:translateY(1px)}
+
+  .legend{
+    display:flex;flex-wrap:wrap;gap:14px;margin-top:14px;
+    font-size:12px;color:var(--muted);
+  }
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex-shrink:0}
+  .line-swatch{width:16px;height:3px;border-radius:2px;display:inline-block}
+
+  footer{margin-top:48px;text-align:center;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <a class="back" href="../../">← 返回教学工坊</a>
+
+  <div class="badge">MATH · 函数图像</div>
+  <h1>初高中函数 <span>曲线总览</span></h1>
+  <p class="sub">选择函数类型，调节参数，实时观察曲线走势。鼠标靠近曲线可查看坐标，橙色点为关键定点，绿色点为交点或顶点。</p>
+
+  <div class="layout">
+    <section class="stage">
+      <canvas id="cv"></canvas>
+      <div class="legend" id="legend"></div>
+    </section>
+
+    <aside>
+      <div class="panel">
+        <h3>函数类型</h3>
+        <select id="fnType">
+          <optgroup label="初中">
+            <option value="linear">一次函数 y = kx + b</option>
+            <option value="inverse">反比例函数 y = k / x</option>
+            <option value="quadratic">二次函数 y = ax² + bx + c</option>
+          </optgroup>
+          <optgroup label="高中 · 基本初等函数">
+            <option value="power">幂函数 y = x^α</option>
+            <option value="exp">指数函数 y = a^x</option>
+            <option value="log">对数函数 y = log_a(x)</option>
+            <option value="sin">正弦函数 y = A sin(ωx + φ)</option>
+            <option value="cos">余弦函数 y = A cos(ωx + φ)</option>
+            <option value="tan">正切函数 y = tan x</option>
+          </optgroup>
+          <optgroup label="高中 · 选择性必修（概念示意）">
+            <option value="cubic">三次函数 y = ax³ + bx² + cx + d</option>
+          </optgroup>
+        </select>
+        <div class="tag" id="categoryTag">初中 · 一次函数</div>
+      </div>
+
+      <div class="panel">
+        <h3>参数调节</h3>
+        <div id="params"></div>
+        <div class="formula" id="formula">y = 1.0x + 0.0</div>
+        <div class="btn-row">
+          <button id="resetBtn">重置参数</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>函数规律</h3>
+        <div class="summary" id="summary"></div>
+      </div>
+    </aside>
+  </div>
+
+  <footer>次元码农 · 教学工坊 &nbsp;|&nbsp; Powered by GitHub Pages</footer>
+</div>
+
+<script>
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+let W = 0, H = 0, dpr = 1;
+
+const X_MIN = -8, X_MAX = 8, Y_MIN = -6, Y_MAX = 6;
+
+const state = {
+  type: 'linear',
+  params: { k: 1, b: 0, a: 1, alpha: 2, phi: 0, omega: 1, A: 1 }
+};
+
+let hoverPoint = null;
+
+const COLORS = {
+  grid: '#e5e7eb', axis: '#9ca3af', curve: '#2563eb',
+  text: '#374151', ghost: '#d1d5db',
+  keyPoint: '#f59e0b',
+  intersect: '#10b981'
+};
+
+const PARAM_DEFS = {
+  linear:    [{ key: 'k', label: 'k', min: -3, max: 3, step: 0.1, def: 1 },
+              { key: 'b', label: 'b', min: -3, max: 3, step: 0.1, def: 0 }],
+  inverse:   [{ key: 'k', label: 'k', min: -5, max: 5, step: 0.1, def: 1 }],
+  quadratic: [{ key: 'a', label: 'a', min: -2, max: 2, step: 0.1, def: 1 },
+              { key: 'b', label: 'b', min: -3, max: 3, step: 0.1, def: 0 },
+              { key: 'c', label: 'c', min: -3, max: 3, step: 0.1, def: 0 }],
+  power:     [{ key: 'alpha', label: 'α', min: -2, max: 4, step: 0.5, def: 2 }],
+  exp:       [{ key: 'a', label: 'a', min: 0.2, max: 3, step: 0.1, def: 2 }],
+  log:       [{ key: 'a', label: 'a', min: 0.2, max: 3, step: 0.1, def: 2 }],
+  sin:       [{ key: 'A', label: 'A', min: 0.5, max: 2.5, step: 0.1, def: 1 },
+              { key: 'omega', label: 'ω', min: 0.5, max: 3, step: 0.1, def: 1 },
+              { key: 'phi', label: 'φ', min: -3.14, max: 3.14, step: 0.1, def: 0 }],
+  cos:       [{ key: 'A', label: 'A', min: 0.5, max: 2.5, step: 0.1, def: 1 },
+              { key: 'omega', label: 'ω', min: 0.5, max: 3, step: 0.1, def: 1 },
+              { key: 'phi', label: 'φ', min: -3.14, max: 3.14, step: 0.1, def: 0 }],
+  tan:       [],
+  cubic:     [{ key: 'a', label: 'a', min: -1, max: 1, step: 0.1, def: 0.5 },
+              { key: 'b', label: 'b', min: -2, max: 2, step: 0.1, def: 0 },
+              { key: 'c', label: 'c', min: -2, max: 2, step: 0.1, def: 0 },
+              { key: 'd', label: 'd', min: -2, max: 2, step: 0.1, def: 0 }]
+};
+
+const SUMMARIES = {
+  linear: {
+    items: [
+      '定义域 R，值域 R；图像是一条直线。',
+      'k > 0 时单调递增，k < 0 时单调递减；|k| 越大直线越陡。',
+      'b 是纵截距：直线与 y 轴交于 (0, b)。',
+      'b = 0 时退化为正比例函数，直线过原点。'
+    ]
+  },
+  inverse: {
+    items: [
+      '定义域 {x | x ≠ 0}，值域 {y | y ≠ 0}。',
+      '图像是双曲线，两支分别位于两个象限。',
+      'k > 0 时在一、三象限，每支上 y 随 x 增大而减小。',
+      'k < 0 时在二、四象限，每支上 y 随 x 增大而增大。',
+      '图像关于原点对称；x 轴、y 轴是渐近线。'
+    ]
+  },
+  quadratic: {
+    items: [
+      '定义域 R；图像是抛物线。',
+      'a > 0 开口向上，a < 0 开口向下；|a| 越大开口越窄。',
+      '对称轴 x = -b/(2a)，顶点 (-b/(2a), (4ac - b²)/(4a))。',
+      'a > 0 时：对称轴左侧递减、右侧递增；a < 0 时相反。',
+      '与 x 轴交点个数由判别式 Δ = b² - 4ac 决定。'
+    ]
+  },
+  power: {
+    items: [
+      '定义域随 α 变化：α 为偶数时含负 x；α 为分数时注意 x 的符号限制。',
+      'α > 0：图像过原点 (0,0) 和 (1,1)，在 (0, +∞) 上单调递增。',
+      'α < 0：在 (0, +∞) 上单调递减，以 x 轴、y 轴为渐近线。',
+      'α 为偶数时是偶函数（如 x²）；α 为奇数时是奇函数（如 x³）。',
+      '图中虚线是 y = x² 参考曲线，便于对比指数变化对“弯法”的影响。'
+    ]
+  },
+  exp: {
+    items: [
+      '定义域 R，值域 (0, +∞)。',
+      '图像恒在 x 轴上方，过定点 (0, 1)。',
+      'a > 1 时单调递增，增长越来越快（指数爆炸）。',
+      '0 < a < 1 时单调递减，衰减越来越慢。',
+      '图像以 x 轴为渐近线。'
+    ]
+  },
+  log: {
+    items: [
+      '定义域 (0, +∞)，值域 R。',
+      '图像在 y 轴右侧，过定点 (1, 0)。',
+      'a > 1 时单调递增，增长越来越慢。',
+      '0 < a < 1 时单调递减。',
+      '与 y = a^x 互为反函数，图像关于直线 y = x 对称；y 轴是渐近线。'
+    ]
+  },
+  sin: {
+    items: [
+      '定义域 R，值域 [-|A|, |A|]。',
+      '周期 T = 2π / |ω|。',
+      'A 决定振幅（上下伸缩），ω 决定周期疏密，φ 决定左右平移。',
+      'φ = 0 时为奇函数，图像关于原点对称。'
+    ]
+  },
+  cos: {
+    items: [
+      '定义域 R，值域 [-|A|, |A|]。',
+      '周期 T = 2π / |ω|。',
+      'A 决定振幅，ω 决定周期疏密，φ 决定左右平移。',
+      'φ = 0 时为偶函数，图像关于 y 轴对称。'
+    ]
+  },
+  tan: {
+    items: [
+      '定义域 {x | x ≠ π/2 + kπ, k ∈ Z}，值域 R。',
+      '周期 π。',
+      '在每个区间 (-π/2 + kπ, π/2 + kπ) 上单调递增。',
+      '有垂直渐近线 x = π/2 + kπ。',
+      '是奇函数，图像关于原点对称。'
+    ]
+  },
+  cubic: {
+    items: [
+      '定义域 R；图像是三次曲线。',
+      'a > 0 时，x → +∞ 则 y → +∞；x → -∞ 则 y → -∞。',
+      'a < 0 时两端方向相反。',
+      '最多有两个极值点，最多有三个与 x 轴交点。',
+      '是研究导数、单调性与极值的典型模型。'
+    ]
+  }
+};
+
+const CATEGORY_MAP = {
+  linear: '初中 · 一次函数',
+  inverse: '初中 · 反比例函数',
+  quadratic: '初中 · 二次函数',
+  power: '高中 · 幂函数',
+  exp: '高中 · 指数函数',
+  log: '高中 · 对数函数',
+  sin: '高中 · 正弦函数',
+  cos: '高中 · 余弦函数',
+  tan: '高中 · 正切函数',
+  cubic: '高中 · 选择性必修'
+};
+
+function toCanvasX(x) { return (x - X_MIN) / (X_MAX - X_MIN) * W; }
+function toCanvasY(y) { return H - (y - Y_MIN) / (Y_MAX - Y_MIN) * H; }
+function fromCanvasX(px) { return X_MIN + px / W * (X_MAX - X_MIN); }
+
+function resize() {
+  dpr = window.devicePixelRatio || 1;
+  const rect = cv.getBoundingClientRect();
+  if (rect.width === 0 || rect.height === 0) return;
+  W = rect.width; H = rect.height;
+  cv.width = Math.floor(W * dpr);
+  cv.height = Math.floor(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  hoverPoint = null;
+  draw();
+}
+
+function drawGrid() {
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = COLORS.grid; ctx.lineWidth = 1;
+  for (let x = Math.ceil(X_MIN); x <= X_MAX; x++) {
+    const px = toCanvasX(x); ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, H); ctx.stroke();
+  }
+  for (let y = Math.ceil(Y_MIN); y <= Y_MAX; y++) {
+    const py = toCanvasY(y); ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(W, py); ctx.stroke();
+  }
+  ctx.strokeStyle = COLORS.axis; ctx.lineWidth = 2;
+  const x0 = toCanvasX(0), y0 = toCanvasY(0);
+  ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x0, H); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, y0); ctx.lineTo(W, y0); ctx.stroke();
+  ctx.fillStyle = COLORS.text; ctx.font = '12px system-ui';
+  for (let x = Math.ceil(X_MIN); x <= X_MAX; x++) {
+    if (x === 0) continue;
+    ctx.fillText(x, toCanvasX(x) - 4, y0 + 16);
+  }
+  for (let y = Math.ceil(Y_MIN); y <= Y_MAX; y++) {
+    if (y === 0) continue;
+    ctx.fillText(y, x0 + 6, toCanvasY(y) + 4);
+  }
+  ctx.fillText('x', W - 16, y0 - 8);
+  ctx.fillText('y', x0 + 8, 14);
+}
+
+function evalFn(x) {
+  const p = state.params;
+  switch (state.type) {
+    case 'linear': return p.k * x + p.b;
+    case 'inverse': return p.k / x;
+    case 'quadratic': return p.a * x * x + p.b * x + p.c;
+    case 'power': return Math.pow(x, p.alpha);
+    case 'exp': return Math.pow(p.a, x);
+    case 'log': return Math.log(x) / Math.log(p.a);
+    case 'sin': return p.A * Math.sin(p.omega * x + p.phi);
+    case 'cos': return p.A * Math.cos(p.omega * x + p.phi);
+    case 'tan': return Math.tan(x);
+    case 'cubic': return p.a * x**3 + p.b * x**2 + p.c * x + p.d;
+    default: return NaN;
+  }
+}
+
+function drawCurve() {
+  ctx.strokeStyle = COLORS.curve;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  let started = false;
+  const step = 1;
+
+  for (let px = 0; px <= W; px += step) {
+    const x = fromCanvasX(px);
+    const y = evalFn(x);
+
+    if (!isFinite(y) || y < Y_MIN - 2 || y > Y_MAX + 2) {
+      started = false; continue;
+    }
+    if (state.type === 'tan') {
+      const prevX = fromCanvasX(px - step);
+      if (Math.abs(x - prevX) > 0.01 &&
+          Math.floor((x + Math.PI/2) / Math.PI) !== Math.floor((prevX + Math.PI/2) / Math.PI)) {
+        started = false; continue;
+      }
+    }
+
+    const py = toCanvasY(y);
+    if (!started) { ctx.moveTo(px, py); started = true; }
+    else { ctx.lineTo(px, py); }
+  }
+  ctx.stroke();
+}
+
+function drawGhostCurve() {
+  if (state.type !== 'power') return;
+  ctx.strokeStyle = COLORS.ghost;
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([5, 5]);
+  ctx.beginPath();
+  let started = false;
+  for (let px = 0; px <= W; px += 2) {
+    const x = fromCanvasX(px);
+    const y = x * x;
+    if (y < Y_MIN - 2 || y > Y_MAX + 2) { started = false; continue; }
+    const py = toCanvasY(y);
+    if (!started) { ctx.moveTo(px, py); started = true; }
+    else { ctx.lineTo(px, py); }
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function insideView(x, y) {
+  return x >= X_MIN && x <= X_MAX && y >= Y_MIN && y <= Y_MAX;
+}
+
+function getKeyPoints() {
+  const pts = [];
+  switch (state.type) {
+    case 'exp':
+      pts.push({ x: 0, y: 1, label: '(0,1)' });
+      break;
+    case 'log':
+      pts.push({ x: 1, y: 0, label: '(1,0)' });
+      break;
+    case 'power':
+      pts.push({ x: 1, y: 1, label: '(1,1)' });
+      if (state.params.alpha > 0) pts.push({ x: 0, y: 0, label: '(0,0)' });
+      break;
+    case 'sin':
+      pts.push({ x: 0, y: 0, label: '(0,0)' });
+      break;
+    case 'cos':
+      pts.push({ x: 0, y: state.params.A, label: '(0,A)' });
+      break;
+    case 'tan':
+      pts.push({ x: 0, y: 0, label: '(0,0)' });
+      break;
+  }
+  return pts.filter(p => insideView(p.x, p.y));
+}
+
+function getIntersections() {
+  const pts = [];
+  const p = state.params;
+
+  switch (state.type) {
+    case 'linear': {
+      if (Math.abs(p.k) > 1e-9) {
+        const x0 = -p.b / p.k;
+        if (insideView(x0, 0)) pts.push({ x: x0, y: 0, label: 'x轴' });
+      }
+      if (insideView(0, p.b)) pts.push({ x: 0, y: p.b, label: 'y轴' });
+      break;
+    }
+    case 'inverse':
+      break;
+    case 'quadratic': {
+      const { a, b, c } = p;
+      const delta = b * b - 4 * a * c;
+      if (delta >= 0) {
+        const sq = Math.sqrt(delta);
+        const x1 = (-b - sq) / (2 * a);
+        const x2 = (-b + sq) / (2 * a);
+        if (insideView(x1, 0)) pts.push({ x: x1, y: 0, label: 'x轴' });
+        if (Math.abs(x2 - x1) > 1e-6 && insideView(x2, 0)) pts.push({ x: x2, y: 0, label: 'x轴' });
+      }
+      if (insideView(0, c)) pts.push({ x: 0, y: c, label: 'y轴' });
+      const vx = -b / (2 * a);
+      const vy = a * vx * vx + b * vx + c;
+      if (insideView(vx, vy)) pts.push({ x: vx, y: vy, label: '顶点' });
+      break;
+    }
+    case 'power': {
+      const alpha = p.alpha;
+      if (alpha > 0 && insideView(0, 0)) pts.push({ x: 0, y: 0, label: '原点' });
+      break;
+    }
+    case 'exp':
+      if (insideView(0, 1)) pts.push({ x: 0, y: 1, label: 'y轴' });
+      break;
+    case 'log':
+      if (insideView(1, 0)) pts.push({ x: 1, y: 0, label: 'x轴' });
+      break;
+    case 'sin':
+    case 'cos': {
+      const { A, omega, phi } = p;
+      for (let k = -20; k <= 20; k++) {
+        let x;
+        if (state.type === 'sin') x = (k * Math.PI - phi) / omega;
+        else x = (k * Math.PI + Math.PI / 2 - phi) / omega;
+        if (insideView(x, 0)) pts.push({ x, y: 0, label: 'x轴' });
+      }
+      const y0 = state.type === 'sin' ? A * Math.sin(phi) : A * Math.cos(phi);
+      if (insideView(0, y0)) pts.push({ x: 0, y: y0, label: 'y轴' });
+      break;
+    }
+    case 'tan': {
+      for (let k = -3; k <= 3; k++) {
+        const x = k * Math.PI;
+        if (insideView(x, 0)) pts.push({ x, y: 0, label: 'x轴' });
+      }
+      break;
+    }
+    case 'cubic': {
+      const N = 800;
+      let prevX = X_MIN, prevY = evalFn(prevX);
+      for (let i = 1; i <= N; i++) {
+        const x = X_MIN + (X_MAX - X_MIN) * i / N;
+        const y = evalFn(x);
+        if (isFinite(prevY) && isFinite(y) && prevY * y <= 0 && Math.abs(prevY - y) > 1e-9) {
+          let lo = prevX, hi = x;
+          for (let it = 0; it < 30; it++) {
+            const mid = (lo + hi) / 2;
+            const ym = evalFn(mid);
+            if (prevY * ym <= 0) hi = mid; else { lo = mid; prevY = ym; }
+          }
+          const root = (lo + hi) / 2;
+          if (insideView(root, 0)) pts.push({ x: root, y: 0, label: 'x轴' });
+        }
+        prevX = x; prevY = y;
+      }
+      if (insideView(0, p.d)) pts.push({ x: 0, y: p.d, label: 'y轴' });
+      break;
+    }
+  }
+  return pts;
+}
+
+function drawMarker(point, color, radius, labelColor) {
+  const px = toCanvasX(point.x);
+  const py = toCanvasY(point.y);
+  if (px < -20 || px > W + 20 || py < -20 || py > H + 20) return;
+
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(px, py, radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  if (point.label) {
+    ctx.font = '11px system-ui';
+    const text = point.label;
+    const tw = ctx.measureText(text).width;
+    let lx = px + 8;
+    let ly = py - 8;
+    if (lx + tw + 8 > W) lx = px - tw - 14;
+    if (ly - 12 < 0) ly = py + 16;
+
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.fillRect(lx - 3, ly - 11, tw + 6, 15);
+    ctx.fillStyle = labelColor;
+    ctx.fillText(text, lx, ly);
+  }
+}
+
+function drawKeyPoints() {
+  getKeyPoints().forEach(pt => drawMarker(pt, COLORS.keyPoint, 5, '#b45309'));
+}
+
+function drawIntersections() {
+  getIntersections().forEach(pt => drawMarker(pt, COLORS.intersect, 4.5, '#047857'));
+}
+
+function findNearestOnCurve(mx, my) {
+  let best = null;
+  let bestDist = Infinity;
+  const step = 2;
+  for (let px = 0; px <= W; px += step) {
+    const x = fromCanvasX(px);
+    const y = evalFn(x);
+    if (!isFinite(y) || y < Y_MIN - 1 || y > Y_MAX + 1) continue;
+    const py = toCanvasY(y);
+    if (py < -40 || py > H + 40) continue;
+    const d = Math.hypot(px - mx, py - my);
+    if (d < bestDist) { bestDist = d; best = { x, y, px, py }; }
+  }
+  return bestDist < 28 ? best : null;
+}
+
+function drawHover() {
+  if (!hoverPoint) return;
+  const { px, py, x, y } = hoverPoint;
+
+  ctx.strokeStyle = 'rgba(37, 99, 235, 0.28)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(px, py);
+  ctx.lineTo(px, toCanvasY(0));
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = '#2563eb';
+  ctx.beginPath();
+  ctx.arc(px, py, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  const label = `(${x.toFixed(2)}, ${y.toFixed(2)})`;
+  ctx.font = '13px system-ui';
+  const tw = ctx.measureText(label).width;
+  let lx = px + 12;
+  let ly = py - 12;
+  if (lx + tw + 12 > W) lx = px - tw - 22;
+  if (ly - 18 < 0) ly = py + 26;
+
+  ctx.fillStyle = 'rgba(17, 24, 39, 0.88)';
+  ctx.fillRect(lx - 6, ly - 16, tw + 12, 24);
+  ctx.fillStyle = '#fff';
+  ctx.fillText(label, lx, ly);
+}
+
+function draw() {
+  drawGrid();
+  drawGhostCurve();
+  drawCurve();
+  drawKeyPoints();
+  drawIntersections();
+  drawHover();
+}
+
+function renderParams() {
+  const defs = PARAM_DEFS[state.type] || [];
+  const container = document.getElementById('params');
+  container.innerHTML = '';
+  defs.forEach(d => {
+    const row = document.createElement('div');
+    row.className = 'slider-row';
+    const val = state.params[d.key] ?? d.def;
+    row.innerHTML = `<span>${d.label}</span>
+      <input type="range" min="${d.min}" max="${d.max}" step="${d.step}" value="${val}">
+      <span class="val-badge">${val.toFixed(1)}</span>`;
+    const input = row.querySelector('input');
+    const valEl = row.querySelector('.val-badge');
+    input.addEventListener('input', () => {
+      state.params[d.key] = Number(input.value);
+      valEl.textContent = Number(input.value).toFixed(1);
+      updateFormula();
+      draw();
+    });
+    container.appendChild(row);
+  });
+}
+
+function updateFormula() {
+  const p = state.params;
+  const el = document.getElementById('formula');
+  let f = '';
+  switch (state.type) {
+    case 'linear': f = `y = ${p.k.toFixed(1)}x + ${p.b.toFixed(1)}`; break;
+    case 'inverse': f = `y = ${p.k.toFixed(1)} / x`; break;
+    case 'quadratic': f = `y = ${p.a.toFixed(1)}x² + ${p.b.toFixed(1)}x + ${p.c.toFixed(1)}`; break;
+    case 'power': f = `y = x^${p.alpha.toFixed(1)}`; break;
+    case 'exp': f = `y = ${p.a.toFixed(1)}^x`; break;
+    case 'log': f = `y = log_${p.a.toFixed(1)}(x)`; break;
+    case 'sin': f = `y = ${p.A.toFixed(1)} sin(${p.omega.toFixed(1)}x + ${p.phi.toFixed(1)})`; break;
+    case 'cos': f = `y = ${p.A.toFixed(1)} cos(${p.omega.toFixed(1)}x + ${p.phi.toFixed(1)})`; break;
+    case 'tan': f = 'y = tan(x)'; break;
+    case 'cubic': f = `y = ${p.a.toFixed(1)}x³ + ${p.b.toFixed(1)}x² + ${p.c.toFixed(1)}x + ${p.d.toFixed(1)}`; break;
+  }
+  el.textContent = f;
+}
+
+function updateLegend() {
+  const el = document.getElementById('legend');
+  let html = `<span><i class="line-swatch" style="background:#2563eb"></i>当前函数曲线</span>`;
+  if (state.type === 'power') {
+    html += `<span><i class="line-swatch" style="background:#d1d5db"></i>参考 y = x²（虚线）</span>`;
+  }
+  html += `<span><i class="dot" style="background:#f59e0b"></i>关键定点</span>`;
+  html += `<span><i class="dot" style="background:#10b981"></i>交点 / 顶点</span>`;
+  html += `<span><i class="dot" style="background:#2563eb"></i>鼠标悬停坐标</span>`;
+  el.innerHTML = html;
+}
+
+function updateSummary() {
+  const s = SUMMARIES[state.type];
+  const el = document.getElementById('summary');
+  if (!s) { el.innerHTML = ''; return; }
+  let html = '<ul>';
+  s.items.forEach(item => { html += `<li>${item}</li>`; });
+  html += '</ul>';
+  el.innerHTML = html;
+}
+
+function updateCategory() {
+  const el = document.getElementById('categoryTag');
+  el.textContent = CATEGORY_MAP[state.type] || '';
+}
+
+document.getElementById('fnType').addEventListener('change', e => {
+  state.type = e.target.value;
+  const defs = PARAM_DEFS[state.type] || [];
+  defs.forEach(d => { if (state.params[d.key] === undefined) state.params[d.key] = d.def; });
+  hoverPoint = null;
+  updateCategory();
+  updateSummary();
+  renderParams();
+  updateFormula();
+  updateLegend();
+  draw();
+});
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  const defs = PARAM_DEFS[state.type] || [];
+  defs.forEach(d => { state.params[d.key] = d.def; });
+  renderParams();
+  updateFormula();
+  draw();
+});
+
+function handlePointer(clientX, clientY) {
+  const rect = cv.getBoundingClientRect();
+  const mx = clientX - rect.left;
+  const my = clientY - rect.top;
+  hoverPoint = findNearestOnCurve(mx, my);
+  draw();
+}
+
+cv.addEventListener('mousemove', e => handlePointer(e.clientX, e.clientY));
+cv.addEventListener('mouseleave', () => { hoverPoint = null; draw(); });
+cv.addEventListener('touchmove', e => {
+  e.preventDefault();
+  const t = e.touches[0];
+  if (t) handlePointer(t.clientX, t.clientY);
+}, { passive: false });
+cv.addEventListener('touchend', () => { hoverPoint = null; draw(); });
+
+window.addEventListener('resize', resize);
+if (window.ResizeObserver) {
+  new ResizeObserver(resize).observe(cv);
+}
+
+updateCategory();
+updateSummary();
+renderParams();
+updateFormula();
+updateLegend();
+resize();
+</script>
+</body>
+</html>

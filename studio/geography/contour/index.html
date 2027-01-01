@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>等高线地形图 · 教学工坊</title>
+<style>
+  :root{
+    --bg:#f6faff; --panel:#ffffff; --border:#dbeafe;
+    --text:#0f172a; --muted:#64748b;
+    --blue:#2563eb; --blue-soft:#eff6ff; --cyan:#06b6d4;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Inter","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    background:var(--bg); color:var(--text); min-height:100vh;
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(37,99,235,.08), transparent 40%),
+      radial-gradient(circle at 85% 0%, rgba(6,182,212,.08), transparent 35%);
+    line-height:1.6;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:40px 24px 56px}
+  .back{
+    display:inline-flex;align-items:center;gap:6px;font-size:13px;
+    color:var(--blue);text-decoration:none;margin-bottom:24px;
+    padding:6px 12px;border-radius:8px;transition:.2s;
+  }
+  .back:hover{background:var(--blue-soft)}
+  .badge{
+    display:inline-block;font-size:12px;letter-spacing:2px;
+    color:var(--blue);background:var(--blue-soft);
+    border:1px solid var(--border);border-radius:999px;
+    padding:5px 14px;margin-bottom:14px;
+  }
+  h1{font-size:28px;margin-bottom:8px;letter-spacing:.5px}
+  h1 span{color:var(--blue)}
+  .sub{color:var(--muted);font-size:14px;line-height:1.9;margin-bottom:28px;max-width:700px}
+  .layout{
+    display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,.85fr);
+    gap:22px;align-items:start;
+  }
+  @media(max-width:900px){.layout{grid-template-columns:1fr}}
+  .stage{
+    background:var(--panel);border:1px solid var(--border);border-radius:16px;
+    padding:16px;box-shadow:0 2px 12px rgba(37,99,235,.04);
+  }
+  .canvas-wrap{
+    position:relative;
+    aspect-ratio:4/3;
+    border-radius:12px;
+    overflow:hidden;
+    background:#f8fbff;
+    border:1px solid var(--border);
+  }
+  .canvas-wrap canvas{display:block;width:100%;height:100%;cursor:crosshair}
+  .panel{
+    background:var(--panel);border:1px solid var(--border);border-radius:16px;
+    padding:20px;box-shadow:0 2px 12px rgba(37,99,235,.04);
+    margin-bottom:16px;
+  }
+  .panel h3{
+    font-size:15px;margin-bottom:14px;display:flex;align-items:center;gap:8px;
+  }
+  .panel h3::before{
+    content:"";width:4px;height:14px;border-radius:2px;
+    background:linear-gradient(180deg,var(--blue),var(--cyan));
+  }
+  button{
+    border:1px solid var(--border);background:var(--blue-soft);
+    color:var(--blue);padding:8px 12px;border-radius:10px;
+    font-size:13px;cursor:pointer;transition:.2s;font-family:inherit;
+    font-weight:600;
+  }
+  button:hover{background:#dbeafe;border-color:#93c5fd}
+  button:active{transform:translateY(1px)}
+  button.on{
+    background:linear-gradient(135deg,var(--blue),var(--cyan));
+    border:none;color:#fff;box-shadow:0 6px 16px rgba(37,99,235,.25);
+  }
+  .part-buttons{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
+  }
+  .part-buttons button{padding:8px 4px;font-size:12.5px}
+  .part-desc{
+    margin-top:14px;padding:12px 14px;border-radius:10px;
+    background:var(--blue-soft);border-left:4px solid var(--blue);
+    font-size:13px;color:#334155;line-height:1.75;min-height:70px;
+  }
+  .part-desc b{color:var(--blue)}
+  .profile-wrap{
+    border:1px solid var(--border);border-radius:10px;
+    overflow:hidden;background:#fff;
+  }
+  .profile-wrap canvas{display:block;width:100%;height:auto}
+  .hint{
+    margin-top:10px;font-size:12px;color:var(--muted);
+    display:flex;align-items:center;gap:6px;
+  }
+  .hint i{
+    width:10px;height:10px;border-radius:50%;background:#ef4444;display:inline-block;
+  }
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{border:1px solid var(--border);padding:7px 6px;text-align:center}
+  th{background:var(--blue-soft);color:#1e3a8a;font-weight:700}
+  td{color:var(--muted)}
+  td strong{color:var(--text)}
+  .tip{font-size:13px;line-height:1.75;color:var(--muted);margin:0}
+  .tip strong{color:var(--text);font-weight:600}
+  .legend{
+    display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;
+    font-size:12px;color:var(--muted);
+  }
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .swatch{width:16px;height:3px;border-radius:2px;display:inline-block}
+  footer{margin-top:48px;text-align:center;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../../">← 返回教学工坊</a>
+  <div class="badge">GEOGRAPHY · 地图技能</div>
+  <h1>等高线地形图 <span>互动演示</span></h1>
+  <p class="sub">点击右侧按钮识别地形部位，观察等高线如何表示山顶、山脊、山谷、鞍部和陡崖。拖动图上的红点改变剖面线，下方剖面图实时联动。</p>
+
+  <div class="layout">
+    <section class="stage">
+      <div class="canvas-wrap">
+        <canvas id="stage"></canvas>
+      </div>
+    </section>
+
+    <aside>
+      <div class="panel">
+        <h3>地形部位识别</h3>
+        <div class="part-buttons">
+          <button data-part="peak">山顶</button>
+          <button data-part="ridge">山脊</button>
+          <button data-part="valley">山谷</button>
+          <button data-part="saddle">鞍部</button>
+          <button data-part="cliff">陡崖</button>
+          <button data-part="clear">清除</button>
+        </div>
+        <div class="part-desc" id="partDesc">
+          点击上方按钮，在主图中高亮对应部位并查看判读要点。
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>地形剖面图</h3>
+        <div class="profile-wrap">
+          <canvas id="profile"></canvas>
+        </div>
+        <div class="hint"><i></i>拖动主图上的红点，改变剖面线位置</div>
+      </div>
+
+      <div class="panel">
+        <h3>等高线判读要点</h3>
+        <table>
+          <thead>
+            <tr><th>部位</th><th>等高线特征</th><th>地形意义</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>山顶</strong></td><td>闭合，中间高</td><td>海拔最高点</td></tr>
+            <tr><td><strong>山脊</strong></td><td>凸向低处</td><td>分水岭</td></tr>
+            <tr><td><strong>山谷</strong></td><td>凸向高处</td><td>集水线，易发育河流</td></tr>
+            <tr><td><strong>鞍部</strong></td><td>两山顶之间低地</td><td>山区通道</td></tr>
+            <tr><td><strong>陡崖</strong></td><td>等高线重合</td><td>坡度极陡</td></tr>
+          </tbody>
+        </table>
+        <div class="legend">
+          <span><i class="swatch" style="background:#ef4444"></i>剖面线</span>
+          <span><i class="swatch" style="background:#f59e0b"></i>高亮部位</span>
+          <span><i class="swatch" style="background:#2563eb"></i>等高线</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>教学提示</h3>
+        <p class="tip" id="tip">
+          等高线是<strong>海拔相同的点连成的线</strong>。等高距是相邻两条等高线的高度差。等高线<strong>密集</strong>表示坡度陡，<strong>稀疏</strong>表示坡度缓。
+        </p>
+      </div>
+    </aside>
+  </div>
+  <footer>次元码农 · 教学工坊 &nbsp;|&nbsp; Powered by GitHub Pages</footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ==================== 常量 ==================== */
+  const CONTOUR_LEVELS = [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500];
+
+  /* ==================== 地形函数 ==================== */
+  function distToSegment(x, y, x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const len2 = dx * dx + dy * dy;
+    let t = len2 === 0 ? 0 : ((x - x1) * dx + (y - y1) * dy) / len2;
+    t = Math.max(0, Math.min(1, t));
+    const px = x1 + t * dx, py = y1 + t * dy;
+    return { d: Math.hypot(x - px, y - py), t };
+  }
+
+  // 山脊隆起：沿线段高，向外低；起点高、终点低（模拟从山峰延伸）
+  function ridgeBump(x, y, x1, y1, x2, y2, width, height) {
+    const { d, t } = distToSegment(x, y, x1, y1, x2, y2);
+    const falloff = 1 - 0.55 * t;
+    return height * falloff * Math.exp(-(d * d) / (width * width));
+  }
+
+  // 山谷凹陷：沿线段低，向外高；起点浅、终点深
+  function valleyDip(x, y, x1, y1, x2, y2, width, depth) {
+    const { d, t } = distToSegment(x, y, x1, y1, x2, y2);
+    const falloff = 0.5 + 0.5 * t;
+    return depth * falloff * Math.exp(-(d * d) / (width * width));
+  }
+
+  function terrain(x, y) {
+    let h = 500;
+
+    // 主峰（西北，较高）
+    h += 750 * Math.exp(-(((x - 0.25) ** 2) / 0.018 + ((y - 0.30) ** 2) / 0.020));
+
+    // 次峰（东北，略低）
+    h += 550 * Math.exp(-(((x - 0.72) ** 2) / 0.018 + ((y - 0.28) ** 2) / 0.018));
+
+    // 山脊：从主峰向西南延伸（脊线从高到低，两侧对称降低）
+    // 起点靠近主峰，终点伸向低地，与鞍部位置分开
+    h += ridgeBump(x, y, 0.24, 0.32, 0.15, 0.70, 0.05, 200);
+
+    // 山谷：在两峰之间的南侧，向南延伸（谷线中段最深）
+    // 起点位于鞍部南侧，与鞍部本身位置错开
+    h -= valleyDip(x, y, 0.50, 0.42, 0.55, 0.88, 0.055, 220);
+
+    // 陡崖：右侧边缘 x ∈ [0.82, 0.90] 急剧下降 500m
+    if (x > 0.82) {
+      const t = Math.min(1, (x - 0.82) / 0.08);
+      h -= 500 * t;
+    }
+
+    // 北高南低
+    h += (0.65 - y) * 80;
+
+    return Math.max(50, h);
+  }
+
+  /* ==================== Marching Squares ==================== */
+  function marchingSquares(f, level, nx, ny) {
+    const grid = [];
+    for (let j = 0; j <= ny; j++) {
+      grid[j] = [];
+      for (let i = 0; i <= nx; i++) {
+        grid[j][i] = f(i / nx, j / ny);
+      }
+    }
+
+    const segments = [];
+    for (let j = 0; j < ny; j++) {
+      for (let i = 0; i < nx; i++) {
+        const a = grid[j][i] - level;
+        const b = grid[j][i + 1] - level;
+        const c = grid[j + 1][i + 1] - level;
+        const d = grid[j + 1][i] - level;
+
+        const top    = (a * b < 0) ? (i + a / (a - b)) / nx : null;
+        const right  = (b * c < 0) ? (j + b / (b - c)) / ny : null;
+        const bottom = (d * c < 0) ? (i + d / (d - c)) / nx : null;
+        const left   = (a * d < 0) ? (j + a / (a - d)) / ny : null;
+
+        const pts = [];
+        if (top !== null)    pts.push([top, j / ny]);
+        if (right !== null)  pts.push([(i + 1) / nx, right]);
+        if (bottom !== null) pts.push([bottom, (j + 1) / ny]);
+        if (left !== null)   pts.push([i / nx, left]);
+
+        if (pts.length === 2) {
+          segments.push([pts[0], pts[1]]);
+        } else if (pts.length === 4) {
+          segments.push([pts[0], pts[1]]);
+          segments.push([pts[2], pts[3]]);
+        }
+      }
+    }
+    return segments;
+  }
+
+  /* ==================== 缓存 ==================== */
+  let contourCache = { w: 0, h: 0, data: null };
+  function getContourData(w, h) {
+    if (contourCache.data && contourCache.w === w && contourCache.h === h) {
+      return contourCache.data;
+    }
+    const nx = 200;
+    const ny = Math.round(200 * h / w);
+    const data = [];
+    for (const level of CONTOUR_LEVELS) {
+      data.push({
+        level,
+        segs: marchingSquares(terrain, level, nx, ny)
+      });
+    }
+    contourCache = { w, h, data };
+    return data;
+  }
+
+  let hypoCache = { w: 0, h: 0, canvas: null };
+  function getHypsometric(w, h) {
+    if (hypoCache.canvas && hypoCache.w === w && hypoCache.h === h) {
+      return hypoCache.canvas;
+    }
+    const scale = 3;
+    const sw = Math.ceil(w / scale);
+    const sh = Math.ceil(h / scale);
+    const off = document.createElement("canvas");
+    off.width = sw;
+    off.height = sh;
+    const octx = off.getContext("2d");
+    const imgData = octx.createImageData(sw, sh);
+    const data = imgData.data;
+
+    const bands = [
+      { min: -9999, max: 200,  r: 191, g: 234, b: 255, a: 180 },
+      { min: 200,  max: 400,  r: 167, g: 243, b: 208, a: 145 },
+      { min: 400,  max: 600,  r: 253, g: 230, b: 138, a: 145 },
+      { min: 600,  max: 800,  r: 253, g: 186, b: 116, a: 145 },
+      { min: 800,  max: 1000, r: 252, g: 165, b: 165, a: 145 },
+      { min: 1000, max: 1200, r: 248, g: 113, b: 113, a: 155 },
+      { min: 1200, max: 9999, r: 220, g: 38,  b: 38,  a: 165 },
+    ];
+
+    for (let py = 0; py < sh; py++) {
+      const y = py / sh;
+      for (let px = 0; px < sw; px++) {
+        const x = px / sw;
+        const hv = terrain(x, y);
+        for (const b of bands) {
+          if (hv >= b.min && hv < b.max) {
+            const i = (py * sw + px) * 4;
+            data[i] = b.r;
+            data[i + 1] = b.g;
+            data[i + 2] = b.b;
+            data[i + 3] = b.a;
+            break;
+          }
+        }
+      }
+    }
+    octx.putImageData(imgData, 0, 0);
+    hypoCache = { w, h, canvas: off };
+    return off;
+  }
+
+  /* ==================== 状态 ==================== */
+  const state = {
+    part: null,
+    profileA: { x: 0.18, y: 0.18 },
+    profileB: { x: 0.82, y: 0.82 },
+    dragging: null,
+  };
+
+  /* 部位高亮位置 —— 各自分开 */
+  const PART_INFO = {
+    peak: {
+      name: "山顶（山峰）",
+      desc: "闭合等高线中心，数值最大。图中主峰约 <b>1400 米</b>，次峰约 <b>1050 米</b>。判读要点：闭合曲线、中间高四周低。",
+      points: [{ x: 0.25, y: 0.30 }, { x: 0.72, y: 0.28 }],
+    },
+    ridge: {
+      name: "山脊",
+      desc: "等高线<strong>凸向低处</strong>（海拔低的方向）。山脊是分水岭，雨水向两侧流走，不会发育河流。",
+      points: [{ x: 0.20, y: 0.50 }],
+    },
+    valley: {
+      name: "山谷",
+      desc: "等高线<strong>凸向高处</strong>（海拔高的方向）。山谷是集水线，容易发育河流，也是山区徒步的常用通道。",
+      points: [{ x: 0.52, y: 0.65 }],
+    },
+    saddle: {
+      name: "鞍部",
+      desc: "两个山顶之间的低地，形似马鞍。等高线常呈 <strong>“8”字形</strong>或两条闭合等高线之间的空隙，是穿越山区的天然通道。",
+      points: [{ x: 0.50, y: 0.32 }],
+    },
+    cliff: {
+      name: "陡崖",
+      desc: "等高线<strong>重合或极密集</strong>的地方，坡度极陡。图中右侧边缘 0.82—0.90 区间等高线明显密集，即为陡崖。",
+      points: [{ x: 0.86, y: 0.50 }],
+    },
+  };
+
+  /* ==================== DOM ==================== */
+  const canvas = document.getElementById("stage");
+  const ctx = canvas.getContext("2d");
+  const profileCanvas = document.getElementById("profile");
+  const pctx = profileCanvas.getContext("2d");
+  const partDesc = document.getElementById("partDesc");
+  const tipEl = document.getElementById("tip");
+  const partButtons = document.querySelectorAll("[data-part]");
+
+  /* ==================== 尺寸 ==================== */
+  function resize() {
+    const dpr = window.devicePixelRatio || 1;
+
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width && rect.height) {
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    const prect = profileCanvas.getBoundingClientRect();
+    const pw = prect.width || 360;
+    const ph = Math.round(pw * 0.42);
+    profileCanvas.style.height = ph + "px";
+    profileCanvas.width = Math.round(pw * dpr);
+    profileCanvas.height = Math.round(ph * dpr);
+    pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    draw();
+  }
+
+  /* ==================== 主图绘制 ==================== */
+  function draw() {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (!w || !h) return;
+
+    ctx.clearRect(0, 0, w, h);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(getHypsometric(w, h), 0, 0, w, h);
+    drawContours(w, h);
+
+    if (state.part && PART_INFO[state.part]) {
+      drawPartHighlight(w, h, PART_INFO[state.part]);
+    }
+    drawProfileLine(w, h);
+    drawLegend(w, h);
+    drawProfileChart();
+  }
+
+  /* ---------- 等高线 ---------- */
+  function drawContours(w, h) {
+    const data = getContourData(w, h);
+
+    for (const item of data) {
+      const isMajor = item.level % 500 === 0;
+
+      ctx.strokeStyle = isMajor ? "#1d4ed8" : "#3b82f6";
+      ctx.lineWidth = isMajor ? 1.8 : 1.0;
+      ctx.globalAlpha = isMajor ? 0.95 : 0.7;
+
+      ctx.beginPath();
+      for (const [p1, p2] of item.segs) {
+        ctx.moveTo(p1[0] * w, p1[1] * h);
+        ctx.lineTo(p2[0] * w, p2[1] * h);
+      }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    // 海拔标注（取实际地形高度，四舍五入到 50m）
+    const spots = [
+      { x: 0.25, y: 0.30, label: "主峰" },
+      { x: 0.72, y: 0.28, label: "次峰" },
+      { x: 0.50, y: 0.32, label: "鞍部" },
+      { x: 0.52, y: 0.65, label: "山谷" },
+    ];
+    ctx.font = "bold 11px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (const s of spots) {
+      const hv = Math.round(terrain(s.x, s.y) / 50) * 50;
+      const px = s.x * w;
+      const py = s.y * h;
+      ctx.fillStyle = "rgba(255,255,255,0.92)";
+      ctx.beginPath();
+      ctx.arc(px, py, 17, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#1d4ed8";
+      ctx.fillText(hv, px, py - 3);
+      ctx.font = "10px sans-serif";
+      ctx.fillStyle = "#64748b";
+      ctx.fillText(s.label, px, py + 8);
+      ctx.font = "bold 11px sans-serif";
+    }
+  }
+
+  /* ---------- 部位高亮 ---------- */
+  function drawPartHighlight(w, h, info) {
+    const pulse = 0.5 + 0.5 * Math.sin(Date.now() / 300);
+
+    for (const p of info.points) {
+      const px = p.x * w;
+      const py = p.y * h;
+      const r = 24 + pulse * 6;
+
+      ctx.strokeStyle = `rgba(245, 158, 11, ${0.55 + pulse * 0.4})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = `rgba(245, 158, 11, ${0.3 + pulse * 0.3})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(px, py, r + 8, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const label = info.name;
+      ctx.font = "bold 12px sans-serif";
+      const tw = ctx.measureText(label).width + 14;
+      const lx = px;
+      const ly = py - r - 14;
+      ctx.fillStyle = "rgba(245, 158, 11, 0.95)";
+      roundRect(ctx, lx - tw / 2, ly - 18, tw, 22, 6);
+      ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, lx, ly - 7);
+    }
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  /* ---------- 剖面线 ---------- */
+  function drawProfileLine(w, h) {
+    const ax = state.profileA.x * w;
+    const ay = state.profileA.y * h;
+    const bx = state.profileB.x * w;
+    const by = state.profileB.y * h;
+
+    ctx.strokeStyle = "#ef4444";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([7, 5]);
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.lineTo(bx, by);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    [state.profileA, state.profileB].forEach((p, i) => {
+      const px = p.x * w;
+      const py = p.y * h;
+      ctx.fillStyle = "#ef4444";
+      ctx.beginPath();
+      ctx.arc(px, py, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 10px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(i === 0 ? "A" : "B", px, py + 0.5);
+    });
+
+    ctx.fillStyle = "#ef4444";
+    ctx.font = "bold 13px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("A", ax, ay - 16);
+    ctx.fillText("B", bx, by - 16);
+  }
+
+  /* ---------- 图例 ---------- */
+  function drawLegend(w, h) {
+    const items = [
+      { color: "#3b82f6", label: "等高线（100m）" },
+      { color: "#1d4ed8", label: "计曲线（500m）" },
+      { color: "#ef4444", label: "剖面线" },
+    ];
+    ctx.font = "11px sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    let lx = 14;
+    const ly = h - 18;
+    for (const it of items) {
+      ctx.strokeStyle = it.color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(lx, ly);
+      ctx.lineTo(lx + 18, ly);
+      ctx.stroke();
+
+      ctx.fillStyle = "#334155";
+      ctx.fillText(it.label, lx + 24, ly);
+      lx += ctx.measureText(it.label).width + 42;
+    }
+  }
+
+  /* ==================== 剖面图 ==================== */
+  function drawProfileChart() {
+    const w = profileCanvas.clientWidth;
+    const h = profileCanvas.clientHeight;
+    if (!w || !h) return;
+
+    pctx.clearRect(0, 0, w, h);
+    pctx.fillStyle = "#fff";
+    pctx.fillRect(0, 0, w, h);
+
+    const pad = { l: 40, r: 12, t: 14, b: 24 };
+    const cw = w - pad.l - pad.r;
+    const ch = h - pad.t - pad.b;
+
+    const N = 200;
+    const ax = state.profileA.x, ay = state.profileA.y;
+    const bx = state.profileB.x, by = state.profileB.y;
+    const vals = [];
+    let minH = Infinity, maxH = -Infinity;
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;
+      const x = ax + (bx - ax) * t;
+      const y = ay + (by - ay) * t;
+      const v = terrain(x, y);
+      vals.push(v);
+      if (v < minH) minH = v;
+      if (v > maxH) maxH = v;
+    }
+    const yMin = Math.floor(minH / 100) * 100;
+    const yMax = Math.ceil(maxH / 100) * 100;
+    const range = Math.max(100, yMax - yMin);
+
+    pctx.strokeStyle = "#cbd5e1";
+    pctx.lineWidth = 1;
+    pctx.beginPath();
+    pctx.moveTo(pad.l, pad.t);
+    pctx.lineTo(pad.l, pad.t + ch);
+    pctx.lineTo(pad.l + cw, pad.t + ch);
+    pctx.stroke();
+
+    pctx.font = "10px sans-serif";
+    pctx.textAlign = "right";
+    pctx.textBaseline = "middle";
+    const stepLv = range > 800 ? 200 : 100;
+    for (let lv = yMin; lv <= yMax; lv += stepLv) {
+      const yy = pad.t + ch - ((lv - yMin) / range) * ch;
+      pctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+      pctx.setLineDash([3, 3]);
+      pctx.beginPath();
+      pctx.moveTo(pad.l, yy);
+      pctx.lineTo(pad.l + cw, yy);
+      pctx.stroke();
+      pctx.setLineDash([]);
+
+      pctx.fillStyle = "#94a3b8";
+      pctx.fillText(lv + "m", pad.l - 4, yy);
+    }
+
+    pctx.beginPath();
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;
+      const px = pad.l + t * cw;
+      const py = pad.t + ch - ((vals[i] - yMin) / range) * ch;
+      if (i === 0) pctx.moveTo(px, py);
+      else pctx.lineTo(px, py);
+    }
+    pctx.strokeStyle = "#2563eb";
+    pctx.lineWidth = 2;
+    pctx.stroke();
+
+    pctx.lineTo(pad.l + cw, pad.t + ch);
+    pctx.lineTo(pad.l, pad.t + ch);
+    pctx.closePath();
+    pctx.fillStyle = "rgba(37, 99, 235, 0.10)";
+    pctx.fill();
+
+    pctx.fillStyle = "#ef4444";
+    pctx.font = "bold 11px sans-serif";
+    pctx.textAlign = "center";
+    pctx.textBaseline = "top";
+    pctx.fillText("A", pad.l, pad.t + ch + 4);
+    pctx.fillText("B", pad.l + cw, pad.t + ch + 4);
+  }
+
+  /* ==================== 交互 ==================== */
+  function canvasPos(evt) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: (evt.clientX - rect.left) / rect.width,
+      y: (evt.clientY - rect.top) / rect.height,
+    };
+  }
+
+  function hitPoint(pos, pt, radiusPx) {
+    const rect = canvas.getBoundingClientRect();
+    const dx = (pos.x - pt.x) * rect.width;
+    const dy = (pos.y - pt.y) * rect.height;
+    return Math.hypot(dx, dy) <= radiusPx;
+  }
+
+  canvas.addEventListener("pointerdown", (evt) => {
+    canvas.setPointerCapture(evt.pointerId);
+    const pos = canvasPos(evt);
+    if (hitPoint(pos, state.profileA, 18)) state.dragging = "A";
+    else if (hitPoint(pos, state.profileB, 18)) state.dragging = "B";
+  });
+
+  canvas.addEventListener("pointermove", (evt) => {
+    if (!state.dragging) return;
+    const pos = canvasPos(evt);
+    const px = Math.max(0.04, Math.min(0.96, pos.x));
+    const py = Math.max(0.04, Math.min(0.96, pos.y));
+    if (state.dragging === "A") state.profileA = { x: px, y: py };
+    else state.profileB = { x: px, y: py };
+    draw();
+  });
+
+  canvas.addEventListener("pointerup", (evt) => {
+    state.dragging = null;
+    try { canvas.releasePointerCapture(evt.pointerId); } catch (e) {}
+  });
+
+  canvas.addEventListener("pointercancel", () => { state.dragging = null; });
+
+  partButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const p = btn.dataset.part;
+      if (p === "clear") {
+        state.part = null;
+        partDesc.innerHTML = "点击上方按钮，在主图中高亮对应部位并查看判读要点。";
+        partButtons.forEach(b => b.classList.remove("on"));
+        tipEl.innerHTML = "等高线是<strong>海拔相同的点连成的线</strong>。等高距是相邻两条等高线的高度差。等高线<strong>密集</strong>表示坡度陡，<strong>稀疏</strong>表示坡度缓。";
+      } else {
+        state.part = p;
+        const info = PART_INFO[p];
+        partDesc.innerHTML = "<b>" + info.name + "</b>：" + info.desc;
+        partButtons.forEach(b => b.classList.toggle("on", b.dataset.part === p));
+        tipEl.innerHTML = "当前高亮：<strong>" + info.name + "</strong>。观察等高线的形态和弯曲方向，判断是凸向高处还是低处。";
+      }
+      draw();
+    });
+  });
+
+  function pulseLoop() {
+    if (state.part) draw();
+    requestAnimationFrame(pulseLoop);
+  }
+
+  /* ==================== 启动 ==================== */
+  if ("ResizeObserver" in window) {
+    new ResizeObserver(resize).observe(canvas.parentElement);
+    new ResizeObserver(resize).observe(profileCanvas.parentElement);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+  pulseLoop();
+})();
+</script>
+</body>
+</html>

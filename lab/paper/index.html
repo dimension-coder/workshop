@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>报纸头版生成器 · 洛阳元素剪影版</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #1a1a1a; color: #ddd; display: flex; height: 100vh; overflow: hidden;
+  }
+  .panel {
+    width: 400px; flex: 0 0 400px; overflow-y: auto;
+    padding: 18px; background: #262626; border-right: 1px solid #333;
+  }
+  .panel h1 { font-size: 17px; margin: 0 0 6px; color: #fff; }
+  .hint { font-size: 12px; color: #888; line-height: 1.6; margin: 0 0 10px; }
+  .warn {
+    font-size: 12px; line-height: 1.6; color: #e0b060; background: #33291a;
+    border: 1px solid #55421f; border-radius: 6px; padding: 8px 10px; margin: 0 0 12px;
+  }
+  .filebox {
+    font-size: 11.5px; line-height: 1.65; color: #aaa; background: #1e1e1e;
+    border: 1px dashed #444; border-radius: 6px; padding: 8px 10px; margin-top: 8px;
+  }
+  .filebox code { color: #e6b86a; }
+  label { display: block; font-size: 12.5px; color: #9a9a9a; margin: 14px 0 6px; }
+  input[type=text], input[type=date], textarea, input[type=file], select {
+    width: 100%; padding: 8px 10px; font-size: 14px;
+    background: #1b1b1b; border: 1px solid #3a3a3a; border-radius: 6px;
+    color: #eee; font-family: inherit; outline: none;
+  }
+  input:focus, textarea:focus, select:focus { border-color: #c1272d; }
+  textarea { resize: vertical; min-height: 110px; line-height: 1.75; font-size: 13px; }
+  input[type=range] { width: 100%; accent-color: #c1272d; }
+  .row { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+  .row input[type=checkbox] { width: auto; accent-color: #c1272d; }
+  .row span { font-size: 13px; color: #bbb; }
+  .radio-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; margin-top: 6px;
+  }
+  .radio-grid label {
+    display: flex; align-items: center; gap: 6px; margin: 0;
+    font-size: 13px; color: #ccc; cursor: pointer;
+  }
+  .radio-grid input { accent-color: #c1272d; }
+  .btn-sub {
+    width: 100%; margin-top: 8px; padding: 8px 10px; font-size: 12.5px;
+    background: #333; color: #ddd; border: 1px solid #4a4a4a; border-radius: 6px; cursor: pointer;
+  }
+  .btn-sub:hover { background: #3d3d3d; }
+  .asset-status { font-size: 12px; line-height: 1.6; margin-top: 6px; color: #8fbf8f; }
+  .adj-box {
+    background: #1e1e1e; border: 1px solid #383838; border-radius: 8px;
+    padding: 10px 10px 12px; margin-top: 8px;
+  }
+  .adj-hint { font-size: 11.5px; color: #999; line-height: 1.6; margin-bottom: 8px; }
+  .adj-group { border-top: 1px solid #333; padding-top: 8px; margin-top: 8px; }
+  .adj-group:first-of-type { border-top: none; padding-top: 0; margin-top: 0; }
+  .adj-title { font-size: 12px; color: #e6b86a; margin-bottom: 4px; }
+  .adj-row {
+    display: grid; grid-template-columns: 44px 1fr 58px; align-items: center;
+    gap: 8px; margin: 4px 0;
+  }
+  .adj-row span { font-size: 12px; color: #aaa; }
+  .adj-row em {
+    font-style: normal; font-size: 11.5px; color: #bbb; text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  button.download {
+    width: 100%; margin-top: 22px; padding: 12px; font-size: 15px; font-weight: 600;
+    background: #c1272d; color: #fff; border: none; border-radius: 8px; cursor: pointer;
+    transition: background .2s;
+  }
+  button.download:hover { background: #d6353b; }
+  .stage {
+    flex: 1; overflow: auto; display: flex; align-items: center; justify-content: center;
+    padding: 24px; background: #131313;
+  }
+  canvas { max-width: 100%; max-height: calc(100vh - 48px); box-shadow: 0 10px 50px rgba(0,0,0,.7); }
+  @media (max-width: 900px) {
+    body { flex-direction: column; height: auto; overflow: auto; }
+    .panel { width: 100%; flex: none; }
+    canvas { max-height: none; }
+  }
+</style>
+</head>
+<body>
+
+<aside class="panel">
+  <h1>📰 报纸头版生成器 · 洛阳元素剪影</h1>
+  <p class="hint">部署在 GitHub Pages 时，自动读取同路径 img/ 下的透明 PNG。</p>
+
+  <div class="warn">
+    ⚠️ 报头请使用虚构名称，勿用真实报社名。本页面为个人纪念用途，非正式出版物。
+  </div>
+
+  <label>版式</label>
+  <select id="layout">
+    <option value="classic">经典头版（单图 + 两栏正文）</option>
+    <option value="magazine">杂志封面（满版大图 + 压字标题）</option>
+    <option value="collage">多图拼贴（三图网格 + 正文）</option>
+    <option value="vertical">竖排古风（竖排标题正文）</option>
+    <option value="postcard">明信片（上图下文）</option>
+    <option value="extra">号外特刊（粗边框 + 印章）</option>
+  </select>
+
+  <label>照片（可多选，拼贴版式用 3 张）</label>
+  <input type="file" id="photo" accept="image/*" multiple>
+
+  <label>报纸名称（虚构，勿用真实报社名）</label>
+  <input type="text" id="masthead" list="mastList" value="洛阳纪念报">
+  <datalist id="mastList">
+    <option value="洛阳纪念报">
+    <option value="洛阳旅行特刊">
+    <option value="洛阳手账报">
+    <option value="古都留念报">
+    <option value="洛阳游客报">
+    <option value="神都纪念刊">
+    <option value="洛邑旅行志">
+    <option value="旅行纪念报">
+    <option value="到此一游特刊">
+    <option value="我的旅行头版">
+    <option value="行者手账报">
+    <option value="出发吧·旅行刊">
+    <option value="打卡纪念报">
+    <option value="旅途号外">
+    <option value="今日留念报">
+    <option value="生活纪念刊">
+    <option value="小城故事报">
+    <option value="周末旅行报">
+    <option value="快乐出行报">
+    <option value="美好时光特刊">
+    <option value="洛水纪闻">
+    <option value="神都风物报">
+    <option value="伊阙游踪">
+    <option value="河洛行记">
+    <option value="古都闲话报">
+    <option value="洛阳风物志">
+    <option value="行旅杂记">
+  </datalist>
+  <div class="row">
+    <input type="checkbox" id="mastRed" checked>
+    <span>报头用红色</span>
+  </div>
+
+  <label>日期</label>
+  <input type="date" id="date">
+
+  <label>引题（小字，可留空）</label>
+  <input type="text" id="lead" value="旅行手记">
+
+  <label>主标题</label>
+  <input type="text" id="main" value="游客纷至沓来　共赏古都新韵">
+
+  <label>副标题（可留空）</label>
+  <input type="text" id="sub" value="——一场说走就走的洛阳之行">
+
+  <label>图片说明</label>
+  <input type="text" id="caption" value="图为游客在龙门石窟参观。　摄影：本人">
+
+  <label>正文</label>
+  <textarea id="body">近日，古都洛阳迎来了一批远道而来的客人。行走在龙门石窟的石阶上，仰望历经千年风雨的卢舍那大佛，人们纷纷感叹这座城市的厚重与从容。伊水潺潺，两岸柳色青青，游人往来如织，却并不显得喧闹。
+
+洛水之畔，应天门在夜色中缓缓亮起，灯光勾勒出盛唐的轮廓。从隋唐洛阳城国家遗址公园到洛邑古城，从白马寺的钟声到关林的古柏，这座城市把历史铺展在街巷之间，也把烟火气揉进了一碗热汤里。
+
+清晨的一碗牛肉汤，配上刚出炉的饼丝，是许多洛阳人一天的开始。水席的酸辣、不翻汤的鲜香，让远道而来的客人尝到了另一种味道。街头巷尾，汉服与古建相映成趣，年轻人在青石板路上走走停停，把笑容留在了这座城里。
+
+“这是一座来了还想再来的城市。”一位游客这样说。或许正是这种古今交融的独特气质，让洛阳成为许多人心中的目的地。
+
+暮色四合，洛邑古城的灯笼次第亮起。人群散去，石板路上还留着白日的余温。这座城，又把一天的故事，轻轻收进了夜色里。</textarea>
+
+  <label>洛阳元素剪影（单选替换）</label>
+  <div class="radio-grid" id="landmarkRadios">
+    <label><input type="radio" name="lm" value="tiantang" checked> 天堂</label>
+    <label><input type="radio" name="lm" value="mingtang"> 明堂</label>
+    <label><input type="radio" name="lm" value="laojun"> 老君山</label>
+    <label><input type="radio" name="lm" value="yingtian"> 应天门</label>
+    <label><input type="radio" name="lm" value="luohe"> 洛河</label>
+    <label><input type="radio" name="lm" value="baima"> 白马寺</label>
+    <label><input type="radio" name="lm" value="longmen"> 龙门石窟</label>
+    <label><input type="radio" name="lm" value="taoyong"> 姐妹陶俑</label>
+    <label><input type="radio" name="lm" value="none"> 不显示</label>
+  </div>
+
+  <label>牡丹剪影（单选）</label>
+  <div class="radio-grid">
+    <label><input type="radio" name="peony" value="peony1" checked> 单朵绽放</label>
+    <label><input type="radio" name="peony" value="peony2"> 双朵并蒂</label>
+    <label><input type="radio" name="peony" value="peony3"> 团簇重瓣</label>
+    <label><input type="radio" name="peony" value="none"> 不显示</label>
+  </div>
+
+  <label>其他装饰</label>
+  <div class="radio-grid">
+    <label><input type="checkbox" id="decSeal" checked> 印章</label>
+    <label><input type="checkbox" id="decBorder" checked> 边框花纹</label>
+  </div>
+
+  <label>元素微调（每个版式独立保存）</label>
+  <div class="adj-box">
+    <div class="adj-hint">
+      默认位置会自动避开正文与图片；这里用「水平/垂直偏移 + 缩放」微调当前版式。切换版式后会保留各自微调值。
+    </div>
+
+    <div class="adj-group">
+      <div class="adj-title">洛阳元素剪影</div>
+      <div class="adj-row">
+        <span>水平</span>
+        <input type="range" id="lmDx" min="-400" max="400" step="5" value="0">
+        <em id="lmDxVal">0px</em>
+      </div>
+      <div class="adj-row">
+        <span>垂直</span>
+        <input type="range" id="lmDy" min="-400" max="400" step="5" value="0">
+        <em id="lmDyVal">0px</em>
+      </div>
+      <div class="adj-row">
+        <span>大小</span>
+        <input type="range" id="lmScale" min="0.3" max="2.5" step="0.05" value="1">
+        <em id="lmScaleVal">1.00×</em>
+      </div>
+    </div>
+
+    <div class="adj-group">
+      <div class="adj-title">牡丹剪影</div>
+      <div class="adj-row">
+        <span>水平</span>
+        <input type="range" id="peonyDx" min="-400" max="400" step="5" value="0">
+        <em id="peonyDxVal">0px</em>
+      </div>
+      <div class="adj-row">
+        <span>垂直</span>
+        <input type="range" id="peonyDy" min="-400" max="400" step="5" value="0">
+        <em id="peonyDyVal">0px</em>
+      </div>
+      <div class="adj-row">
+        <span>大小</span>
+        <input type="range" id="peonyScale" min="0.3" max="2.5" step="0.05" value="1">
+        <em id="peonyScaleVal">1.00×</em>
+      </div>
+    </div>
+
+    <div class="adj-group">
+      <div class="adj-title">印章</div>
+      <div class="adj-row">
+        <span>水平</span>
+        <input type="range" id="sealDx" min="-400" max="400" step="5" value="0">
+        <em id="sealDxVal">0px</em>
+      </div>
+      <div class="adj-row">
+        <span>垂直</span>
+        <input type="range" id="sealDy" min="-400" max="400" step="5" value="0">
+        <em id="sealDyVal">0px</em>
+      </div>
+      <div class="adj-row">
+        <span>大小</span>
+        <input type="range" id="sealScale" min="0.3" max="2.5" step="0.05" value="1">
+        <em id="sealScaleVal">1.00×</em>
+      </div>
+    </div>
+
+    <button class="btn-sub" id="resetAdjust" type="button">重置当前版式微调</button>
+  </div>
+
+  <div class="filebox">
+    本地图片目录：<code>img/</code>（与 HTML 同级）<br>
+    <code>tiantang.png</code> <code>mingtang.png</code> <code>laojun.png</code> <code>yingtian.png</code><br>
+    <code>luohe.png</code> <code>baima.png</code> <code>longmen.png</code> <code>taoyong.png</code><br>
+    <code>peony1.png</code> <code>peony2.png</code> <code>peony3.png</code>
+    <button class="btn-sub" id="pickAssetFolder" type="button">手动载入 img 文件夹图片（本地测试备用）</button>
+    <input type="file" id="assetFiles" accept="image/png,image/webp,image/*" multiple style="display:none">
+    <div class="asset-status" id="assetStatus">正在读取 img/ 目录…</div>
+  </div>
+
+  <label>照片缩放 <span id="zoomVal">1.00</span></label>
+  <input type="range" id="zoom" min="1" max="3" step="0.02" value="1">
+
+  <label>照片左右 <span id="oxVal">0.00</span></label>
+  <input type="range" id="ox" min="-1" max="1" step="0.01" value="0">
+
+  <label>照片上下 <span id="oyVal">0.00</span></label>
+  <input type="range" id="oy" min="-1" max="1" step="0.01" value="0">
+
+  <button class="download" id="download">下载图片</button>
+</aside>
+
+<main class="stage"><canvas id="cv"></canvas></main>
+
+<script>
+(function () {
+  'use strict';
+
+  const W = 1400, H = 1900;
+  const cv = document.getElementById('cv');
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+
+  const FONT_SONG = '"Songti SC","SimSun","STSong","宋体",serif';
+  const FONT_HEI  = '"PingFang SC","Microsoft YaHei","SimHei","Heiti SC","黑体",sans-serif';
+  const FONT_KAI  = '"KaiTi","STKaiti","Kaiti SC","楷体",serif';
+
+  const $ = id => document.getElementById(id);
+  let photos = [];
+  let noisePattern = null;
+  let rafId = null;
+  const PAPER = '#f7f4ec';
+
+  /* =====================================================================
+     资源：GitHub Pages 同路径 img/
+     ===================================================================== */
+
+  const ASSET_FILES = {
+    lm_tiantang: 'img/tiantang.png',
+    lm_mingtang: 'img/mingtang.png',
+    lm_laojun: 'img/laojun.png',
+    lm_yingtian: 'img/yingtian.png',
+    lm_luohe: 'img/luohe.png',
+    lm_baima: 'img/baima.png',
+    lm_longmen: 'img/longmen.png',
+    lm_taoyong: 'img/taoyong.png',
+    peony1: 'img/peony1.png',
+    peony2: 'img/peony2.png',
+    peony3: 'img/peony3.png'
+  };
+
+  const ASSETS = {};
+  const assetStatus = $('assetStatus');
+
+  function updateAssetStatus(prefix) {
+    const total = Object.keys(ASSET_FILES).length;
+    const loaded = Object.keys(ASSET_FILES).filter(k => ASSETS[k]).length;
+    const missing = Object.keys(ASSET_FILES)
+      .filter(k => !ASSETS[k])
+      .map(k => ASSET_FILES[k].replace('img/', ''));
+    if (missing.length === 0) {
+      assetStatus.style.color = '#8fbf8f';
+      assetStatus.textContent = (prefix || '') + '已载入 ' + loaded + '/' + total + ' 张图片，可正常导出。';
+    } else {
+      assetStatus.style.color = '#e0b060';
+      assetStatus.textContent = (prefix || '') + '已载入 ' + loaded + '/' + total + ' 张；缺少：' + missing.join('、');
+    }
+  }
+
+  function loadImageFromUrl(key, url) {
+    return new Promise(resolve => {
+      const img = new Image();
+      img.onload = () => { ASSETS[key] = img; resolve(true); };
+      img.onerror = () => resolve(false);
+      img.src = url;
+    });
+  }
+
+  function loadAllFromImgFolder() {
+    const promises = Object.keys(ASSET_FILES).map(key => {
+      if (ASSETS[key]) return Promise.resolve(true);
+      return loadImageFromUrl(key, ASSET_FILES[key]);
+    });
+    return Promise.all(promises).then(() => updateAssetStatus('默认读取 img/：'));
+  }
+
+  function loadFromSelectedFiles(fileList) {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    const nameMap = {};
+    Object.keys(ASSET_FILES).forEach(key => {
+      const fname = ASSET_FILES[key].split('/').pop().toLowerCase();
+      const base = fname.replace(/\.[^.]+$/, '');
+      nameMap[base] = key;
+    });
+
+    let pending = 0;
+    files.forEach(file => {
+      const lower = file.name.toLowerCase();
+      const base = lower.replace(/\.[^.]+$/, '');
+      const key = nameMap[base];
+      if (!key) return;
+      pending++;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          ASSETS[key] = img;
+          pending--;
+          if (pending === 0) {
+            updateAssetStatus('已从手动选择载入：');
+            scheduleRender();
+          }
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+    if (pending === 0) {
+      updateAssetStatus('未匹配到文件，请确认文件名与 img 列表一致：');
+    }
+  }
+
+  /* =====================================================================
+     版式内元素微调（每个版式独立）
+     ===================================================================== */
+
+  function defaultAdjust() {
+    return {
+      lm: { dx: 0, dy: 0, scale: 1 },
+      peony: { dx: 0, dy: 0, scale: 1 },
+      seal: { dx: 0, dy: 0, scale: 1 }
+    };
+  }
+
+  const adjustByLayout = {};
+
+  function getLayoutAdjust(layout) {
+    if (!adjustByLayout[layout]) adjustByLayout[layout] = defaultAdjust();
+    return adjustByLayout[layout];
+  }
+
+  function applyAdjust(baseRect, adj) {
+    const a = adj || {};
+    const scale = (a.scale == null ? 1 : a.scale);
+    const cx = baseRect.x + baseRect.w / 2 + (a.dx || 0);
+    const cy = baseRect.y + baseRect.h / 2 + (a.dy || 0);
+    const w = baseRect.w * scale;
+    const h = baseRect.h * scale;
+    return { x: cx - w / 2, y: cy - h / 2, w: w, h: h };
+  }
+
+  function rectFromCenter(cx, cy, size) {
+    return { x: cx - size / 2, y: cy - size / 2, w: size, h: size };
+  }
+
+  /* =====================================================================
+     通用工具
+     ===================================================================== */
+
+  function roundRect(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+
+  function makeNoise() {
+    const c = document.createElement('canvas');
+    c.width = 160; c.height = 160;
+    const cc = c.getContext('2d');
+    const id = cc.createImageData(160, 160);
+    for (let i = 0; i < id.data.length; i += 4) {
+      const v = Math.random() * 90;
+      id.data[i] = id.data[i + 1] = id.data[i + 2] = v;
+      id.data[i + 3] = Math.random() * 26;
+    }
+    cc.putImageData(id, 0, 0);
+    return ctx.createPattern(c, 'repeat');
+  }
+
+  function breakLines(str, maxWidth) {
+    const lines = [];
+    if (!str) return lines;
+    let line = '';
+    for (const ch of String(str)) {
+      if (ch === '\n') { lines.push(line); line = ''; continue; }
+      const t = line + ch;
+      if (ctx.measureText(t).width > maxWidth && line.length > 0) {
+        lines.push(line);
+        line = ch;
+      } else {
+        line = t;
+      }
+    }
+    if (line.length) lines.push(line);
+    return lines;
+  }
+
+  function buildBody(text, colW, indent) {
+    const out = [];
+    const paras = String(text).split(/\n/).map(s => s.trim()).filter(Boolean);
+    for (const p of paras) {
+      let line = '', first = true, avail = colW - indent;
+      for (const ch of p) {
+        const t = line + ch;
+        if (ctx.measureText(t).width > avail && line.length > 0) {
+          out.push({ t: line, ind: first ? indent : 0 });
+          line = ch; first = false; avail = colW;
+        } else {
+          line = t;
+        }
+      }
+      if (line.length) out.push({ t: line, ind: first ? indent : 0 });
+    }
+    return out;
+  }
+
+  function drawCover(img, x, y, w, h, zoom, ox, oy) {
+    const ir = img.width / img.height;
+    const br = w / h;
+    let sw, sh;
+    if (ir > br) { sh = img.height; sw = sh * br; }
+    else { sw = img.width; sh = sw / br; }
+    sw /= zoom; sh /= zoom;
+    const maxX = Math.max(0, (img.width - sw) / 2);
+    const maxY = Math.max(0, (img.height - sh) / 2);
+    let sx = maxX * (1 + ox);
+    let sy = maxY * (1 + oy);
+    sx = Math.max(0, Math.min(img.width - sw, sx));
+    sy = Math.max(0, Math.min(img.height - sh, sy));
+    ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+  }
+
+  function photoBox(x, y, w, h, img, st) {
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(x - 8, y - 8, w + 16, h + 16);
+    if (img) {
+      drawCover(img, x, y, w, h, st.zoom, st.ox, st.oy);
+    } else {
+      ctx.fillStyle = '#e9e5db';
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = '#aaa';
+      ctx.font = '26px ' + FONT_HEI;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('照片', x + w / 2, y + h / 2);
+      ctx.textBaseline = 'alphabetic';
+    }
+    ctx.strokeStyle = '#2a2a2a';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x - 8.5, y - 8.5, w + 17, h + 17);
+  }
+
+  /* =====================================================================
+     剪影绘制（支持微调）
+     ===================================================================== */
+
+  function drawLandmarkAdjusted(key, baseRect, alpha, adj) {
+    if (!key || key === 'none') return;
+    const img = ASSETS['lm_' + key];
+    if (!img) return;
+    const r = applyAdjust(baseRect, adj);
+    const ratio = img.width / img.height;
+    let dw = r.w, dh = dw / ratio;
+    if (dh > r.h) { dh = r.h; dw = dh * ratio; }
+    if (dw <= 1 || dh <= 1) return;
+    const dx = r.x + (r.w - dw) / 2;
+    const dy = r.y + (r.h - dh) / 2;
+    ctx.save();
+    ctx.globalAlpha = alpha == null ? 0.9 : alpha;
+    ctx.drawImage(img, dx, dy, dw, dh);
+    ctx.restore();
+  }
+
+  function drawPeonyAdjusted(key, baseRect, alpha, adj) {
+    if (!key || key === 'none') return;
+    const img = ASSETS[key];
+    if (!img) return;
+    const r = applyAdjust(baseRect, adj);
+    const ratio = img.width / img.height;
+    let dw = r.w, dh = dw / ratio;
+    if (dh > r.h) { dh = r.h; dw = dh * ratio; }
+    if (dw <= 1 || dh <= 1) return;
+    const dx = r.x + (r.w - dw) / 2;
+    const dy = r.y + (r.h - dh) / 2;
+    ctx.save();
+    ctx.globalAlpha = alpha == null ? 0.88 : alpha;
+    ctx.drawImage(img, dx, dy, dw, dh);
+    ctx.restore();
+  }
+
+  function drawSealRect(r, text) {
+    const size = Math.min(r.w, r.h);
+    if (size <= 10) return;
+    const x = r.x + (r.w - size) / 2;
+    const y = r.y + (r.h - size) / 2;
+    ctx.save();
+    ctx.fillStyle = '#c1272d';
+    roundRect(ctx, x, y, size, size, size * 0.1);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+    ctx.lineWidth = Math.max(1, size * 0.02);
+    roundRect(ctx, x + size * 0.055, y + size * 0.055, size * 0.89, size * 0.89, size * 0.06);
+    ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold ' + Math.max(10, size * 0.3) + 'px ' + FONT_KAI;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const chars = text.split('').slice(0, 4);
+    const pos = [
+      [x + size * 0.72, y + size * 0.28],
+      [x + size * 0.72, y + size * 0.72],
+      [x + size * 0.28, y + size * 0.28],
+      [x + size * 0.28, y + size * 0.72]
+    ];
+    chars.forEach((ch, i) => ctx.fillText(ch, pos[i][0], pos[i][1]));
+    ctx.restore();
+  }
+
+  function drawSealAdjusted(x, y, size, text, adj) {
+    const base = { x: x, y: y, w: size, h: size };
+    const r = applyAdjust(base, adj);
+    drawSealRect(r, text);
+  }
+
+  function drawBorder() {
+    ctx.save();
+    ctx.strokeStyle = '#1a1a1a';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(26, 26, W - 52, H - 52);
+    ctx.lineWidth = 1;
+    ctx.strokeRect(36, 36, W - 72, H - 72);
+    ctx.restore();
+  }
+
+  /* 底部自动避让区：洛阳元素 + 牡丹 */
+  function drawBottomDecor(st, x, y, w, h) {
+    const hasLm = st.landmark !== 'none';
+    const hasPeony = st.peony !== 'none';
+    if (!hasLm && !hasPeony) return;
+
+    let lmRect = null, peonyRect = null;
+    let lmAlpha = 0.92, peonyAlpha = 0.9;
+
+    if (h >= 170) {
+      const pad = 18;
+      if (hasLm) {
+        lmRect = {
+          x: x + w * 0.14,
+          y: y,
+          w: Math.min(w * 0.48, h * 1.55, 440),
+          h: Math.max(60, h - pad)
+        };
+      }
+      if (hasPeony) {
+        const size = Math.min(190, Math.max(60, h - 10), w * 0.22);
+        const cx = x + w - size * 0.62 - 10;
+        const cy = y + h / 2;
+        peonyRect = rectFromCenter(cx, cy, size);
+      }
+    } else if (h >= 80) {
+      if (hasLm) {
+        lmRect = { x: x + 10, y: y, w: w * 0.55, h: h };
+      }
+      if (hasPeony) {
+        const size = Math.min(h, 110);
+        const cx = x + w - size * 0.55 - 10;
+        const cy = y + h / 2;
+        peonyRect = rectFromCenter(cx, cy, size);
+      }
+    } else {
+      // 正文太长、底部空间很窄：默认淡成水印，但微调仍可移动/放大
+      if (hasLm) {
+        lmRect = { x: x + w * 0.1, y: y - 30, w: w * 0.5, h: 150 };
+        lmAlpha = 0.12;
+      }
+      if (hasPeony) {
+        const size = 110;
+        peonyRect = rectFromCenter(x + w - 90, y - 20, size);
+        peonyAlpha = 0.12;
+      }
+    }
+
+    if (hasLm && lmRect) {
+      drawLandmarkAdjusted(st.landmark, lmRect, lmAlpha, st.adjust.lm);
+    }
+    if (hasPeony && peonyRect) {
+      drawPeonyAdjusted(st.peony, peonyRect, peonyAlpha, st.adjust.peony);
+    }
+  }
+
+  /* =====================================================================
+     状态
+     ===================================================================== */
+
+  function getState() {
+    const dv = $('date').value;
+    const d = dv ? new Date(dv + 'T00:00:00') : new Date();
+    const wd = ['日', '一', '二', '三', '四', '五', '六'][d.getDay()];
+    const lmChecked = document.querySelector('input[name="lm"]:checked');
+    const peonyChecked = document.querySelector('input[name="peony"]:checked');
+    const layout = $('layout').value;
+    return {
+      layout: layout,
+      masthead: $('masthead').value.trim() || '旅行纪念报',
+      mastRed: $('mastRed').checked,
+      dateText: d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日 星期' + wd,
+      lead: $('lead').value.trim(),
+      main: $('main').value.trim() || '无 标 题',
+      sub: $('sub').value.trim(),
+      caption: $('caption').value.trim(),
+      body: $('body').value,
+      zoom: parseFloat($('zoom').value),
+      ox: parseFloat($('ox').value),
+      oy: parseFloat($('oy').value),
+      landmark: lmChecked ? lmChecked.value : 'none',
+      peony: peonyChecked ? peonyChecked.value : 'none',
+      dec: {
+        seal: $('decSeal').checked,
+        border: $('decBorder').checked
+      },
+      adjust: getLayoutAdjust(layout)
+    };
+  }
+
+  /* =====================================================================
+     版式 1：经典头版
+     ===================================================================== */
+
+  function renderClassic(st) {
+    const M = 70, CW = W - M * 2;
+
+    ctx.fillStyle = '#1a1a1a';
+    ctx.fillRect(M, 56, CW, 3);
+
+    let fs = 118;
+    ctx.textAlign = 'center';
+    for (;;) {
+      ctx.font = 'bold ' + fs + 'px ' + FONT_KAI;
+      if (ctx.measureText(st.masthead).width <= CW || fs <= 44) break;
+      fs -= 4;
+    }
+    ctx.fillStyle = st.mastRed ? '#c1272d' : '#1a1a1a';
+    ctx.fillText(st.masthead, W / 2, 200);
+
+    ctx.font = '19px ' + FONT_SONG;
+    ctx.fillStyle = '#444';
+    ctx.textAlign = 'left';
+    ctx.fillText(st.dateText, M, 248);
+    ctx.textAlign = 'center';
+    ctx.fillText('纪念版', W / 2, 248);
+    ctx.textAlign = 'right';
+    ctx.fillText('个人留念 · 非正式出版物', W - M, 248);
+
+    ctx.fillStyle = '#1a1a1a';
+    ctx.fillRect(M, 262, CW, 3);
+    ctx.fillRect(M, 272, CW, 1);
+
+    let y = 312;
+    ctx.textAlign = 'center';
+    if (st.lead) {
+      ctx.font = '28px ' + FONT_SONG;
+      ctx.fillStyle = '#555';
+      breakLines(st.lead, CW).forEach(l => { ctx.fillText(l, W / 2, y + 26); y += 42; });
+      y += 6;
+    }
+    let mfs = 86, mLines;
+    for (;;) {
+      ctx.font = 'bold ' + mfs + 'px ' + FONT_HEI;
+      mLines = breakLines(st.main, CW);
+      if (mLines.length <= 2 || mfs <= 44) break;
+      mfs -= 4;
+    }
+    ctx.fillStyle = '#111';
+    mLines.slice(0, 2).forEach(l => { ctx.fillText(l, W / 2, y + mfs); y += mfs * 1.28; });
+    y += 8;
+    if (st.sub) {
+      ctx.font = '32px ' + FONT_SONG;
+      ctx.fillStyle = '#333';
+      breakLines(st.sub, CW).slice(0, 2).forEach(l => { ctx.fillText(l, W / 2, y + 30); y += 50; });
+    }
+    y += 34;
+
+    const imgX = 210, imgW = 980;
+    const imgTop = y;
+    let imgH = Math.min(500, 1120 - imgTop);
+    if (imgH < 260) imgH = 260;
+    const imgBottom = imgTop + imgH;
+    photoBox(imgX, imgTop, imgW, imgH, photos[0], st);
+
+    let capBottom = imgBottom + 8;
+    if (st.caption) {
+      ctx.font = '21px ' + FONT_SONG;
+      ctx.fillStyle = '#666';
+      ctx.textAlign = 'left';
+      breakLines(st.caption, imgW).slice(0, 2).forEach((l, i) => {
+        const cy = imgBottom + 36 + i * 30;
+        ctx.fillText(l, imgX, cy);
+        capBottom = cy + 8;
+      });
+    }
+
+    const bodyTop = capBottom + 24;
+    const maxBodyBottom = 1750;
+    const cols = 2, gutter = 64;
+    const colW = (CW - gutter) / cols;
+    const bfs = 23, blh = 40, bind = 46;
+    ctx.font = bfs + 'px ' + FONT_SONG;
+    const bLines = buildBody(st.body, colW, bind);
+    const perCol = Math.max(1, Math.ceil(bLines.length / cols));
+    const textH = Math.min(perCol * blh, maxBodyBottom - bodyTop);
+    const spaceBelow = Math.max(0, maxBodyBottom - (bodyTop + textH));
+
+    // 底部空白区放剪影与牡丹（自动避让，支持微调）
+    drawBottomDecor(st, M, bodyTop + textH + 10, CW, Math.max(0, spaceBelow - 12));
+
+    const bodyH = Math.min(maxBodyBottom - bodyTop, Math.max(100, perCol * blh));
+    ctx.fillStyle = '#d9d3c5';
+    ctx.fillRect(M + colW + gutter / 2 - 0.5, bodyTop, 1, bodyH);
+
+    const maxRows = Math.floor(bodyH / blh);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#1c1c1c';
+    let idx = 0;
+    for (let c = 0; c < cols; c++) {
+      const cx = M + c * (colW + gutter);
+      for (let r = 0; r < maxRows && idx < bLines.length; r++, idx++) {
+        const L = bLines[idx];
+        ctx.fillText(L.t, cx + L.ind, bodyTop + r * blh + bfs * 0.82);
+      }
+    }
+
+    ctx.fillStyle = '#1a1a1a';
+    ctx.fillRect(M, 1790, CW, 1);
+    ctx.font = '19px ' + FONT_SONG;
+    ctx.fillStyle = '#777';
+    ctx.textAlign = 'center';
+    ctx.fillText('本版面为个人纪念生成，非正式出版物　仅供留念', W / 2, 1828);
+    ctx.font = '16px ' + FONT_SONG;
+    ctx.fillStyle = '#999';
+    ctx.fillText('模板生成 · 非真实新闻 · 请勿用于商业用途', W / 2, 1858);
+
+    if (st.dec.border) drawBorder();
+    if (st.dec.seal) {
+      drawSealAdjusted(W - 165, imgBottom - 20, 84, '洛阳留念', st.adjust.seal);
+    }
+  }
+
+  /* =====================================================================
+     版式 2：杂志封面
+     ===================================================================== */
+
+  function renderMagazine(st) {
+    if (photos[0]) {
+      drawCover(photos[0], 0, 0, W, H, st.zoom, st.ox, st.oy);
+    } else {
+      ctx.fillStyle = '#d9d4c8';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#999';
+      ctx.font = '40px ' + FONT_HEI;
+      ctx.textAlign = 'center';
+      ctx.fillText('请上传照片', W / 2, H / 2);
+    }
+
+    let g = ctx.createLinearGradient(0, 0, 0, 300);
+    g.addColorStop(0, 'rgba(0,0,0,0.72)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, 300);
+
+    g = ctx.createLinearGradient(0, H * 0.5, 0, H);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(0.45, 'rgba(0,0,0,0.68)');
+    g.addColorStop(1, 'rgba(0,0,0,0.95)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, H * 0.5, W, H * 0.5);
+
+    // 右侧放元素剪影 + 牡丹，避开左下压字标题
+    if (st.landmark !== 'none') {
+      drawLandmarkAdjusted(
+        st.landmark,
+        { x: W - 520, y: 1180, w: 380, h: 270 },
+        0.88,
+        st.adjust.lm
+      );
+    }
+    if (st.peony !== 'none') {
+      const size = 210;
+      drawPeonyAdjusted(
+        st.peony,
+        rectFromCenter(W - 175, 1380, size),
+        0.92,
+        st.adjust.peony
+      );
+    }
+
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 68px ' + FONT_KAI;
+    ctx.fillStyle = 'rgba(255,255,255,0.96)';
+    ctx.shadowColor = 'rgba(0,0,0,0.6)';
+    ctx.shadowBlur = 14;
+    ctx.fillText(st.masthead, W / 2, 118);
+    ctx.shadowBlur = 0;
+    ctx.font = '22px ' + FONT_SONG;
+    ctx.fillStyle = 'rgba(255,255,255,0.82)';
+    ctx.fillText(st.dateText, W / 2, 162);
+
+    const x0 = 88;
+    let y = H - 390;
+    ctx.textAlign = 'left';
+    ctx.shadowColor = 'rgba(0,0,0,0.75)';
+    ctx.shadowBlur = 16;
+    ctx.font = 'bold 82px ' + FONT_HEI;
+    ctx.fillStyle = '#fff';
+    breakLines(st.main, W - 360).slice(0, 3).forEach(l => { ctx.fillText(l, x0, y); y += 96; });
+    ctx.shadowBlur = 0;
+
+    if (st.sub) {
+      ctx.font = '32px ' + FONT_SONG;
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.fillText(st.sub, x0, y + 14);
+    }
+
+    ctx.fillStyle = 'rgba(255,255,255,0.14)';
+    ctx.fillRect(0, H - 96, W, 96);
+    ctx.font = '20px ' + FONT_SONG;
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.textAlign = 'left';
+    ctx.fillText('个人留念 · 非正式出版物', x0, H - 40);
+    ctx.textAlign = 'right';
+    ctx.fillText('摄影：本人', W - x0, H - 40);
+
+    if (st.dec.seal) {
+      drawSealAdjusted(W - 180, 200, 92, '洛阳留念', st.adjust.seal);
+    }
+    if (st.dec.border) drawBorder();
+  }
+
+  /* =====================================================================
+     版式 3：多图拼贴
+     ===================================================================== */
+
+  function renderCollage(st) {
+    const M = 70, CW = W - M * 2;
+
+    ctx.fillStyle = '#1a1a1a';
+    ctx.fillRect(M, 56, CW, 3);
+    ctx.textAlign = 'center';
+    let fs = 96;
+    for (;;) {
+      ctx.font = 'bold ' + fs + 'px ' + FONT_KAI;
+      if (ctx.measureText(st.masthead).width <= CW || fs <= 40) break;
+      fs -= 4;
+    }
+    ctx.fillStyle = st.mastRed ? '#c1272d' : '#1a1a1a';
+    ctx.fillText(st.masthead, W / 2, 180);
+
+    ctx.font = '18px ' + FONT_SONG;
+    ctx.fillStyle = '#444';
+    ctx.textAlign = 'left';
+    ctx.fillText(st.dateText, M, 224);
+    ctx.textAlign = 'right';
+    ctx.fillText('纪念版 · 非正式出版物', W - M, 224);
+    ctx.fillStyle = '#1a1a1a';
+    ctx.fillRect(M, 238, CW, 3);
+    ctx.fillRect(M, 248, CW, 1);
+
+    let y = 300;
+    ctx.textAlign = 'center';
+    if (st.lead) {
+      ctx.font = '26px ' + FONT_SONG;
+      ctx.fillStyle = '#555';
+      breakLines(st.lead, CW).forEach(l => { ctx.fillText(l, W / 2, y + 24); y += 38; });
+      y += 4;
+    }
+    let mfs = 72, mLines;
+    for (;;) {
+      ctx.font = 'bold ' + mfs + 'px ' + FONT_HEI;
+      mLines = breakLines(st.main, CW);
+      if (mLines.length <= 2 || mfs <= 40) break;
+      mfs -= 4;
+    }
+    ctx.fillStyle = '#111';
+    mLines.slice(0, 2).forEach(l => { ctx.fillText(l, W / 2, y + mfs); y += mfs * 1.25; });
+    y += 26;
+
+    const gap = 28;
+    const totalW = CW;
+    const leftW = Math.round(totalW * 0.52);
+    const rightW = totalW - leftW - gap;
+    const gridTop = y;
+    const gridH = 520;
+    const smallH = Math.floor((gridH - gap) / 2);
+
+    const img1 = photos[0] || null;
+    const img2 = photos[1] || photos[0] || null;
+    const img3 = photos[2] || photos[0] || null;
+
+    photoBox(M, gridTop, leftW, gridH, img1, st);
+    photoBox(M + leftW + gap, gridTop, rightW, smallH, img2, st);
+    photoBox(M + leftW + gap, gridTop + smallH + gap, rightW, smallH, img3, st);
+
+    let capBottom = gridTop + gridH + 8;
+    if (st.caption) {
+      ctx.font = '21px ' + FONT_SONG;
+      ctx.fillStyle = '#666';
+      ctx.textAlign = 'left';
+      breakLines(st.caption, CW).slice(0, 2).forEach((l, i) => {
+        const cy = gridTop + gridH + 36 + i * 30;
+        ctx.fillText(l, M, cy);
+        capBottom = cy + 8;
+      });
+    }
+
+    const bodyTop = capBottom + 24;
+    const maxBodyBottom = 1750;
+    const cols = 2, gutter = 64;
+    const colW = (CW - gutter) / cols;
+    const bfs = 22, blh = 38, bind = 44;
+    ctx.font = bfs + 'px ' + FONT_SONG;
+    const bLines = buildBody(st.body, colW, bind);
+    const perCol = Math.max(1, Math.ceil(bLines.length / cols));
+    const textH = Math.min(perCol * blh, maxBodyBottom - bodyTop);
+    const spaceBelow = Math.max(0, maxBodyBottom - (bodyTop + textH));
+
+    drawBottomDecor(st, M, bodyTop + textH + 8, CW, Math.max(0, spaceBelow - 10));
+
+    const bodyH = Math.min(maxBodyBottom - bodyTop, Math.max(100, perCol * blh));
+    ctx.fillStyle = '#d9d3c5';
+    ctx.fillRect(M + colW + gutter / 2 - 0.5, bodyTop, 1, bodyH);
+    const maxRows = Math.floor(bodyH / blh);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#1c1c1c';
+    let idx = 0;
+    for (let c = 0; c < cols; c++) {
+      const cx = M + c * (colW + gutter);
+      for (let r = 0; r < maxRows && idx < bLines.length; r++, idx++) {
+        const L = bLines[idx];
+        ctx.fillText(L.t, cx + L.ind, bodyTop + r * blh + bfs * 0.82);
+      }
+    }
+
+    ctx.fillStyle = '#1a1a1a';
+    ctx.fillRect(M, 1790, CW, 1);
+    ctx.font = '19px ' + FONT_SONG;
+    ctx.fillStyle = '#777';
+    ctx.textAlign = 'center';
+    ctx.fillText('本版面为个人纪念生成，非正式出版物　仅供留念', W / 2, 1828);
+
+    if (st.dec.border) drawBorder();
+    if (st.dec.seal) {
+      drawSealAdjusted(W - 145, 1738, 76, '洛阳留念', st.adjust.seal);
+    }
+  }
+
+  /* =====================================================================
+     版式 4：竖排古风
+     ===================================================================== */
+
+  function renderVertical(st) {
+    const M = 70, CW = W - M * 2;
+
+    if (st.dec.border) drawBorder();
+
+    ctx.textAlign = 'center';
+    let fs = 88;
+    for (;;) {
+      ctx.font = 'bold ' + fs + 'px ' + FONT_KAI;
+      if (ctx.measureText(st.masthead).width <= CW || fs <= 40) break;
+      fs -= 4;
+    }
+    ctx.fillStyle = st.mastRed ? '#c1272d' : '#1a1a1a';
+    ctx.fillText(st.masthead, W / 2, 130);
+
+    ctx.font = '20px ' + FONT_SONG;
+    ctx.fillStyle = '#555';
+    ctx.fillText(st.dateText + '　纪念版', W / 2, 174);
+
+    ctx.fillStyle = '#1a1a1a';
+    ctx.fillRect(M, 196, CW, 2);
+
+    const imgX = M;
+    const imgY = 236;
+    const imgW = 420;
+    const imgH = 1020;
+    photoBox(imgX, imgY, imgW, imgH, photos[0], st);
+
+    if (st.caption) {
+      ctx.font = '19px ' + FONT_SONG;
+      ctx.fillStyle = '#666';
+      ctx.textAlign = 'left';
+      breakLines(st.caption, imgW).slice(0, 2).forEach((l, i) => {
+        ctx.fillText(l, imgX, imgY + imgH + 40 + i * 26);
+      });
+    }
+
+    const titleRight = W - M - 20;
+    const titleTop = 260;
+    const titleRowH = 78;
+    const titleColGap = 100;
+    let titleCol = 0, titleRow = 0;
+    ctx.font = 'bold 72px ' + FONT_HEI;
+    ctx.fillStyle = '#111';
+    ctx.textAlign = 'center';
+    for (const ch of st.main) {
+      if (titleRow >= 8) { titleCol++; titleRow = 0; }
+      ctx.fillText(ch, titleRight - titleCol * titleColGap, titleTop + titleRow * titleRowH);
+      titleRow++;
+    }
+
+    if (st.sub) {
+      ctx.font = '30px ' + FONT_SONG;
+      ctx.fillStyle = '#555';
+      const subRight = titleRight - (titleCol + 1) * titleColGap;
+      let sCol = 0, sRow = 0;
+      for (const ch of st.sub) {
+        if (sRow >= 14) { sCol++; sRow = 0; }
+        ctx.fillText(ch, subRight - sCol * 46, titleTop + sRow * 42);
+        sRow++;
+      }
+    }
+
+    const bodyRight = W - M - 20;
+    const bodyTop = 890;
+    const bodyRowH = 38;
+    const bodyColGap = 46;
+    const maxRows = 19;
+    ctx.font = '24px ' + FONT_SONG;
+    ctx.fillStyle = '#1c1c1c';
+    ctx.textAlign = 'center';
+    const paras = st.body.split('\n').map(s => s.trim()).filter(Boolean);
+    let bCol = 0, bRow = 0;
+    for (const p of paras) {
+      if (bRow > 0) { bCol++; bRow = 0; }
+      for (const ch of p) {
+        if (bRow >= maxRows) { bCol++; bRow = 0; }
+        const x = bodyRight - bCol * bodyColGap;
+        if (x < imgX + imgW + 40) break;
+        ctx.fillText(ch, x, bodyTop + bRow * bodyRowH);
+        bRow++;
+      }
+    }
+
+    // 左图下方放元素剪影，右下放牡丹
+    if (st.landmark !== 'none') {
+      drawLandmarkAdjusted(
+        st.landmark,
+        { x: M + 20, y: 1330, w: 420, h: 270 },
+        0.9,
+        st.adjust.lm
+      );
+    }
+    if (st.peony !== 'none') {
+      drawPeonyAdjusted(
+        st.peony,
+        rectFromCenter(W - 165, 1620, 190),
+        0.9,
+        st.adjust.peony
+      );
+    }
+
+    ctx.font = '18px ' + FONT_SONG;
+    ctx.fillStyle = '#888';
+    ctx.textAlign = 'left';
+    ctx.fillText('本版面为个人纪念生成，非正式出版物', M, 1850);
+
+    if (st.dec.seal) {
+      drawSealAdjusted(W - 150, 1745, 76, '洛阳留念', st.adjust.seal);
+    }
+  }
+
+  /* =====================================================================
+     版式 5：明信片
+     ===================================================================== */
+
+  function renderPostcard(st) {
+    const M = 70, CW = W - M * 2;
+
+    const imgX = M;
+    const imgY = 86;
+    const imgW = CW;
+    const imgH = 860;
+    photoBox(imgX, imgY, imgW, imgH, photos[0], st);
+
+    let capBottom = imgY + imgH + 8;
+    if (st.caption) {
+      ctx.font = '21px ' + FONT_SONG;
+      ctx.fillStyle = '#666';
+      ctx.textAlign = 'left';
+      breakLines(st.caption, imgW).slice(0, 2).forEach((l, i) => {
+        const cy = imgY + imgH + 36 + i * 30;
+        ctx.fillText(l, imgX, cy);
+        capBottom = cy + 8;
+      });
+    }
+
+    ctx.textAlign = 'center';
+    let fs = 86;
+    for (;;) {
+      ctx.font = 'bold ' + fs + 'px ' + FONT_KAI;
+      if (ctx.measureText(st.masthead).width <= CW || fs <= 40) break;
+      fs -= 4;
+    }
+    ctx.fillStyle = st.mastRed ? '#c1272d' : '#1a1a1a';
+    ctx.fillText(st.masthead, W / 2, capBottom + 92);
+
+    ctx.font = '20px ' + FONT_SONG;
+    ctx.fillStyle = '#555';
+    ctx.fillText(st.dateText, W / 2, capBottom + 130);
+
+    ctx.fillStyle = '#1a1a1a';
+    ctx.fillRect(M, capBottom + 148, CW, 2);
+
+    let y = capBottom + 196;
+    ctx.textAlign = 'center';
+    let mfs = 64, mLines;
+    for (;;) {
+      ctx.font = 'bold ' + mfs + 'px ' + FONT_HEI;
+      mLines = breakLines(st.main, CW);
+      if (mLines.length <= 2 || mfs <= 36) break;
+      mfs -= 4;
+    }
+    ctx.fillStyle = '#111';
+    mLines.slice(0, 2).forEach(l => { ctx.fillText(l, W / 2, y + mfs); y += mfs * 1.25; });
+    y += 24;
+
+    if (st.sub) {
+      ctx.font = '28px ' + FONT_SONG;
+      ctx.fillStyle = '#444';
+      ctx.fillText(st.sub, W / 2, y + 22);
+      y += 44;
+    }
+
+    const bodyTop = y + 8;
+    const maxBodyBottom = 1720;
+    const bfs = 21, blh = 36, bind = 42;
+    ctx.font = bfs + 'px ' + FONT_SONG;
+    const bLines = buildBody(st.body, CW, bind);
+    const textH = Math.min(bLines.length * blh, maxBodyBottom - bodyTop);
+    const spaceBelow = Math.max(0, maxBodyBottom - (bodyTop + textH));
+
+    drawBottomDecor(st, M, bodyTop + textH + 10, CW, Math.max(0, spaceBelow - 12));
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#1c1c1c';
+    const maxRows = Math.floor((maxBodyBottom - bodyTop) / blh);
+    for (let i = 0; i < Math.min(bLines.length, maxRows); i++) {
+      const L = bLines[i];
+      ctx.fillText(L.t, M + L.ind, bodyTop + i * blh + bfs * 0.82);
+    }
+
+    ctx.fillStyle = '#1a1a1a';
+    ctx.fillRect(M, 1790, CW, 1);
+    ctx.font = '19px ' + FONT_SONG;
+    ctx.fillStyle = '#777';
+    ctx.textAlign = 'center';
+    ctx.fillText('本版面为个人纪念生成，非正式出版物　仅供留念', W / 2, 1828);
+
+    if (st.dec.border) drawBorder();
+    if (st.dec.seal) {
+      drawSealAdjusted(W - 150, 102, 74, '洛阳留念', st.adjust.seal);
+    }
+  }
+
+  /* =====================================================================
+     版式 6：号外特刊
+     ===================================================================== */
+
+  function renderExtra(st) {
+    const M = 70, CW = W - M * 2;
+
+    ctx.strokeStyle = '#1a1a1a';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(30, 30, W - 60, H - 60);
+    ctx.lineWidth = 2;
+    ctx.strokeRect(46, 46, W - 92, H - 92);
+
+    ctx.fillStyle = '#c1272d';
+    ctx.fillRect(M, 80, CW, 88);
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 46px ' + FONT_HEI;
+    ctx.fillStyle = '#fff';
+    ctx.fillText('号  外  特  刊', W / 2, 140);
+
+    let fs = 104;
+    for (;;) {
+      ctx.font = 'bold ' + fs + 'px ' + FONT_KAI;
+      if (ctx.measureText(st.masthead).width <= CW || fs <= 44) break;
+      fs -= 4;
+    }
+    ctx.fillStyle = st.mastRed ? '#c1272d' : '#1a1a1a';
+    ctx.fillText(st.masthead, W / 2, 270);
+
+    ctx.font = '20px ' + FONT_SONG;
+    ctx.fillStyle = '#444';
+    ctx.textAlign = 'left';
+    ctx.fillText(st.dateText, M, 314);
+    ctx.textAlign = 'right';
+    ctx.fillText('个人留念 · 非正式出版物', W - M, 314);
+
+    ctx.fillStyle = '#1a1a1a';
+    ctx.fillRect(M, 328, CW, 3);
+    ctx.fillRect(M, 338, CW, 1);
+
+    let y = 396;
+    ctx.textAlign = 'center';
+    if (st.lead) {
+      ctx.font = '30px ' + FONT_SONG;
+      ctx.fillStyle = '#555';
+      breakLines(st.lead, CW).forEach(l => { ctx.fillText(l, W / 2, y + 26); y += 44; });
+      y += 6;
+    }
+    let mfs = 92, mLines;
+    for (;;) {
+      ctx.font = 'bold ' + mfs + 'px ' + FONT_HEI;
+      mLines = breakLines(st.main, CW);
+      if (mLines.length <= 2 || mfs <= 44) break;
+      mfs -= 4;
+    }
+    ctx.fillStyle = '#111';
+    mLines.slice(0, 2).forEach(l => { ctx.fillText(l, W / 2, y + mfs); y += mfs * 1.28; });
+    y += 8;
+    if (st.sub) {
+      ctx.font = '34px ' + FONT_SONG;
+      ctx.fillStyle = '#333';
+      breakLines(st.sub, CW).slice(0, 2).forEach(l => { ctx.fillText(l, W / 2, y + 30); y += 52; });
+    }
+    y += 28;
+
+    const imgX = 190, imgW = 1020;
+    const imgTop = y;
+    let imgH = Math.min(460, 1100 - imgTop);
+    if (imgH < 220) imgH = 220;
+    const imgBottom = imgTop + imgH;
+    photoBox(imgX, imgTop, imgW, imgH, photos[0], st);
+
+    let capBottom = imgBottom + 8;
+    if (st.caption) {
+      ctx.font = '21px ' + FONT_SONG;
+      ctx.fillStyle = '#666';
+      ctx.textAlign = 'left';
+      breakLines(st.caption, imgW).slice(0, 2).forEach((l, i) => {
+        const cy = imgBottom + 36 + i * 30;
+        ctx.fillText(l, imgX, cy);
+        capBottom = cy + 8;
+      });
+    }
+
+    const bodyTop = capBottom + 24;
+    const maxBodyBottom = 1750;
+    const cols = 2, gutter = 64;
+    const colW = (CW - gutter) / cols;
+    const bfs = 22, blh = 38, bind = 44;
+    ctx.font = bfs + 'px ' + FONT_SONG;
+    const bLines = buildBody(st.body, colW, bind);
+    const perCol = Math.max(1, Math.ceil(bLines.length / cols));
+    const textH = Math.min(perCol * blh, maxBodyBottom - bodyTop);
+    const spaceBelow = Math.max(0, maxBodyBottom - (bodyTop + textH));
+
+    drawBottomDecor(st, M, bodyTop + textH + 8, CW, Math.max(0, spaceBelow - 10));
+
+    const bodyH = Math.min(maxBodyBottom - bodyTop, Math.max(100, perCol * blh));
+    ctx.fillStyle = '#d9d3c5';
+    ctx.fillRect(M + colW + gutter / 2 - 0.5, bodyTop, 1, bodyH);
+    const maxRows = Math.floor(bodyH / blh);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#1c1c1c';
+    let idx = 0;
+    for (let c = 0; c < cols; c++) {
+      const cx = M + c * (colW + gutter);
+      for (let r = 0; r < maxRows && idx < bLines.length; r++, idx++) {
+        const L = bLines[idx];
+        ctx.fillText(L.t, cx + L.ind, bodyTop + r * blh + bfs * 0.82);
+      }
+    }
+
+    ctx.fillStyle = '#1a1a1a';
+    ctx.fillRect(M, 1790, CW, 1);
+    ctx.font = '19px ' + FONT_SONG;
+    ctx.fillStyle = '#777';
+    ctx.textAlign = 'center';
+    ctx.fillText('本版面为个人纪念生成，非正式出版物　仅供留念', W / 2, 1828);
+
+    if (st.dec.seal) {
+      drawSealAdjusted(W - 165, 190, 84, '洛阳留念', st.adjust.seal);
+    }
+  }
+
+  /* =====================================================================
+     渲染入口
+     ===================================================================== */
+
+  function render() {
+    const st = getState();
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    ctx.fillStyle = PAPER;
+    ctx.fillRect(0, 0, W, H);
+
+    if (!noisePattern) noisePattern = makeNoise();
+    ctx.save();
+    ctx.globalAlpha = 0.62;
+    ctx.fillStyle = noisePattern;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+
+    ctx.textBaseline = 'alphabetic';
+
+    switch (st.layout) {
+      case 'magazine': renderMagazine(st); break;
+      case 'collage': renderCollage(st); break;
+      case 'vertical': renderVertical(st); break;
+      case 'postcard': renderPostcard(st); break;
+      case 'extra': renderExtra(st); break;
+      default: renderClassic(st);
+    }
+  }
+
+  function scheduleRender() {
+    if (rafId) return;
+    rafId = requestAnimationFrame(function () { rafId = null; render(); });
+  }
+
+  /* =====================================================================
+     微调控件同步
+     ===================================================================== */
+
+  const adjInputs = {
+    lm: {
+      dx: $('lmDx'), dy: $('lmDy'), scale: $('lmScale'),
+      dxVal: $('lmDxVal'), dyVal: $('lmDyVal'), scaleVal: $('lmScaleVal')
+    },
+    peony: {
+      dx: $('peonyDx'), dy: $('peonyDy'), scale: $('peonyScale'),
+      dxVal: $('peonyDxVal'), dyVal: $('peonyDyVal'), scaleVal: $('peonyScaleVal')
+    },
+    seal: {
+      dx: $('sealDx'), dy: $('sealDy'), scale: $('sealScale'),
+      dxVal: $('sealDxVal'), dyVal: $('sealDyVal'), scaleVal: $('sealScaleVal')
+    }
+  };
+
+  function updateAdjLabels(kind) {
+    const g = adjInputs[kind];
+    const adj = getLayoutAdjust($('layout').value)[kind];
+    g.dxVal.textContent = Math.round(adj.dx) + 'px';
+    g.dyVal.textContent = Math.round(adj.dy) + 'px';
+    g.scaleVal.textContent = Number(adj.scale).toFixed(2) + '×';
+  }
+
+  function syncAdjustUI() {
+    const adj = getLayoutAdjust($('layout').value);
+    Object.keys(adjInputs).forEach(kind => {
+      const g = adjInputs[kind];
+      g.dx.value = adj[kind].dx;
+      g.dy.value = adj[kind].dy;
+      g.scale.value = adj[kind].scale;
+      updateAdjLabels(kind);
+    });
+  }
+
+  Object.keys(adjInputs).forEach(kind => {
+    const g = adjInputs[kind];
+    g.dx.addEventListener('input', function () {
+      getLayoutAdjust($('layout').value)[kind].dx = parseFloat(g.dx.value);
+      updateAdjLabels(kind);
+      scheduleRender();
+    });
+    g.dy.addEventListener('input', function () {
+      getLayoutAdjust($('layout').value)[kind].dy = parseFloat(g.dy.value);
+      updateAdjLabels(kind);
+      scheduleRender();
+    });
+    g.scale.addEventListener('input', function () {
+      getLayoutAdjust($('layout').value)[kind].scale = parseFloat(g.scale.value);
+      updateAdjLabels(kind);
+      scheduleRender();
+    });
+  });
+
+  $('resetAdjust').addEventListener('click', function () {
+    adjustByLayout[$('layout').value] = defaultAdjust();
+    syncAdjustUI();
+    scheduleRender();
+  });
+
+  /* =====================================================================
+     事件绑定
+     ===================================================================== */
+
+  (function () {
+    const n = new Date();
+    $('date').value = n.getFullYear() + '-' +
+      String(n.getMonth() + 1).padStart(2, '0') + '-' +
+      String(n.getDate()).padStart(2, '0');
+  })();
+
+  ['masthead', 'lead', 'main', 'sub', 'caption', 'body', 'date'].forEach(id => {
+    $(id).addEventListener('input', scheduleRender);
+  });
+
+  $('layout').addEventListener('change', function () {
+    syncAdjustUI();
+    scheduleRender();
+  });
+
+  $('mastRed').addEventListener('change', scheduleRender);
+
+  document.querySelectorAll('input[name="lm"], input[name="peony"]').forEach(el => {
+    el.addEventListener('change', scheduleRender);
+  });
+
+  ['decSeal', 'decBorder'].forEach(id => {
+    $(id).addEventListener('change', scheduleRender);
+  });
+
+  function updatePhotoLabels() {
+    $('zoomVal').textContent = parseFloat($('zoom').value).toFixed(2);
+    $('oxVal').textContent = parseFloat($('ox').value).toFixed(2);
+    $('oyVal').textContent = parseFloat($('oy').value).toFixed(2);
+  }
+  ['zoom', 'ox', 'oy'].forEach(id => {
+    $(id).addEventListener('input', function () {
+      updatePhotoLabels();
+      scheduleRender();
+    });
+  });
+  updatePhotoLabels();
+
+  $('photo').addEventListener('change', function (e) {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    let loaded = 0;
+    const arr = [];
+    files.forEach((f, i) => {
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        const img = new Image();
+        img.onload = function () {
+          arr[i] = img;
+          loaded++;
+          if (loaded === files.length) {
+            photos = arr.filter(Boolean);
+            $('zoom').value = 1;
+            $('ox').value = 0;
+            $('oy').value = 0;
+            updatePhotoLabels();
+            scheduleRender();
+          }
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(f);
+    });
+  });
+
+  $('pickAssetFolder').addEventListener('click', function () {
+    $('assetFiles').click();
+  });
+  $('assetFiles').addEventListener('change', function (e) {
+    loadFromSelectedFiles(e.target.files);
+  });
+
+  $('download').addEventListener('click', function () {
+    try {
+      cv.toBlob(function (blob) {
+        if (!blob) {
+          alert('导出失败：请确认 img/ 图片已正常加载（同源 GitHub Pages 一般可直接导出）。');
+          return;
+        }
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = '纪念头版_' + Date.now() + '.png';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+      }, 'image/png');
+    } catch (err) {
+      alert('导出失败：请点击“手动载入 img 文件夹图片”选择 img 内全部 PNG 后重试。');
+    }
+  });
+
+  /* =====================================================================
+     启动：等 img/ 资源就绪后首次绘制
+     ===================================================================== */
+  syncAdjustUI();
+  loadAllFromImgFolder().then(function () {
+    render();
+  });
+})();
+</script>
+</body>
+</html>

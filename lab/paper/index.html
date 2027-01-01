@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>报纸头版生成器 · 洛阳元素剪影版</title>
+<title>把洛阳之旅，印成头版｜洛阳纪念报生成器</title>
 <style>
   * { box-sizing: border-box; }
   body {
@@ -89,8 +89,8 @@
 <body>
 
 <aside class="panel">
-  <h1>📰 报纸头版生成器 · 洛阳元素剪影</h1>
-  <p class="hint">部署在 GitHub Pages 时，自动读取同路径 img/ 下的透明 PNG。</p>
+  <h1>📰 把洛阳之旅，印成头版</h1>
+  <p class="hint">上传一张照片，生成你的洛阳纪念报。剪影优先加载 WebP，更快更轻。</p>
 
   <div class="warn">
     ⚠️ 报头请使用虚构名称，勿用真实报社名。本页面为个人纪念用途，非正式出版物。
@@ -265,12 +265,12 @@
   </div>
 
   <div class="filebox">
-    本地图片目录：<code>img/</code>（与 HTML 同级）<br>
-    <code>tiantang.png</code> <code>mingtang.png</code> <code>laojun.png</code> <code>yingtian.png</code><br>
-    <code>luohe.png</code> <code>baima.png</code> <code>longmen.png</code> <code>taoyong.png</code><br>
-    <code>peony1.png</code> <code>peony2.png</code> <code>peony3.png</code>
+    本地图片目录：<code>img/</code>（与 HTML 同级，优先读 <code>.webp</code>，不存在则回退 <code>.png</code>）<br>
+    <code>tiantang</code> <code>mingtang</code> <code>laojun</code> <code>yingtian</code><br>
+    <code>luohe</code> <code>baima</code> <code>longmen</code> <code>taoyong</code><br>
+    <code>peony1</code> <code>peony2</code> <code>peony3</code>
     <button class="btn-sub" id="pickAssetFolder" type="button">手动载入 img 文件夹图片（本地测试备用）</button>
-    <input type="file" id="assetFiles" accept="image/png,image/webp,image/*" multiple style="display:none">
+    <input type="file" id="assetFiles" accept="image/webp,image/png,image/*" multiple style="display:none">
     <div class="asset-status" id="assetStatus">正在读取 img/ 目录…</div>
   </div>
 
@@ -283,7 +283,7 @@
   <label>照片上下 <span id="oyVal">0.00</span></label>
   <input type="range" id="oy" min="-1" max="1" step="0.01" value="0">
 
-  <button class="download" id="download">下载图片</button>
+  <button class="download" id="download">生成并下载我的头版</button>
 </aside>
 
 <main class="stage"><canvas id="cv"></canvas></main>
@@ -308,66 +308,76 @@
   const PAPER = '#f7f4ec';
 
   /* =====================================================================
-     资源：GitHub Pages 同路径 img/
+     资源：优先 img/*.webp，不存在时自动回退 img/*.png
      ===================================================================== */
 
-  const ASSET_FILES = {
-    lm_tiantang: 'img/tiantang.png',
-    lm_mingtang: 'img/mingtang.png',
-    lm_laojun: 'img/laojun.png',
-    lm_yingtian: 'img/yingtian.png',
-    lm_luohe: 'img/luohe.png',
-    lm_baima: 'img/baima.png',
-    lm_longmen: 'img/longmen.png',
-    lm_taoyong: 'img/taoyong.png',
-    peony1: 'img/peony1.png',
-    peony2: 'img/peony2.png',
-    peony3: 'img/peony3.png'
+  const ASSET_BASES = {
+    lm_tiantang: 'tiantang',
+    lm_mingtang: 'mingtang',
+    lm_laojun: 'laojun',
+    lm_yingtian: 'yingtian',
+    lm_luohe: 'luohe',
+    lm_baima: 'baima',
+    lm_longmen: 'longmen',
+    lm_taoyong: 'taoyong',
+    peony1: 'peony1',
+    peony2: 'peony2',
+    peony3: 'peony3'
   };
 
+  const ASSET_EXT_PREF = ['webp', 'png'];
   const ASSETS = {};
   const assetStatus = $('assetStatus');
 
   function updateAssetStatus(prefix) {
-    const total = Object.keys(ASSET_FILES).length;
-    const loaded = Object.keys(ASSET_FILES).filter(k => ASSETS[k]).length;
-    const missing = Object.keys(ASSET_FILES)
+    const total = Object.keys(ASSET_BASES).length;
+    const loaded = Object.keys(ASSET_BASES).filter(k => ASSETS[k]).length;
+    const missing = Object.keys(ASSET_BASES)
       .filter(k => !ASSETS[k])
-      .map(k => ASSET_FILES[k].replace('img/', ''));
+      .map(k => ASSET_BASES[k]);
     if (missing.length === 0) {
       assetStatus.style.color = '#8fbf8f';
       assetStatus.textContent = (prefix || '') + '已载入 ' + loaded + '/' + total + ' 张图片，可正常导出。';
     } else {
       assetStatus.style.color = '#e0b060';
-      assetStatus.textContent = (prefix || '') + '已载入 ' + loaded + '/' + total + ' 张；缺少：' + missing.join('、');
+      assetStatus.textContent = (prefix || '') + '已载入 ' + loaded + '/' + total + ' 张；缺少：' + missing.join('、') + '（.webp 或 .png）';
     }
   }
 
-  function loadImageFromUrl(key, url) {
+  function tryLoadBase(key, base, idx) {
     return new Promise(resolve => {
+      if (idx >= ASSET_EXT_PREF.length) {
+        resolve(false);
+        return;
+      }
+      const ext = ASSET_EXT_PREF[idx];
       const img = new Image();
-      img.onload = () => { ASSETS[key] = img; resolve(true); };
-      img.onerror = () => resolve(false);
-      img.src = url;
+      img.onload = () => {
+        ASSETS[key] = img;
+        resolve(true);
+      };
+      img.onerror = () => {
+        tryLoadBase(key, base, idx + 1).then(resolve);
+      };
+      img.src = 'img/' + base + '.' + ext;
     });
   }
 
   function loadAllFromImgFolder() {
-    const promises = Object.keys(ASSET_FILES).map(key => {
+    const promises = Object.keys(ASSET_BASES).map(key => {
       if (ASSETS[key]) return Promise.resolve(true);
-      return loadImageFromUrl(key, ASSET_FILES[key]);
+      return tryLoadBase(key, ASSET_BASES[key], 0);
     });
-    return Promise.all(promises).then(() => updateAssetStatus('默认读取 img/：'));
+    return Promise.all(promises).then(() => updateAssetStatus('默认读取 img/（webp 优先）：'));
   }
 
   function loadFromSelectedFiles(fileList) {
     const files = Array.from(fileList || []);
     if (!files.length) return;
+
     const nameMap = {};
-    Object.keys(ASSET_FILES).forEach(key => {
-      const fname = ASSET_FILES[key].split('/').pop().toLowerCase();
-      const base = fname.replace(/\.[^.]+$/, '');
-      nameMap[base] = key;
+    Object.keys(ASSET_BASES).forEach(key => {
+      nameMap[ASSET_BASES[key].toLowerCase()] = key;
     });
 
     let pending = 0;
@@ -393,7 +403,7 @@
       reader.readAsDataURL(file);
     });
     if (pending === 0) {
-      updateAssetStatus('未匹配到文件，请确认文件名与 img 列表一致：');
+      updateAssetStatus('未匹配到文件，请确认文件名（webp 或 png）与列表一致：');
     }
   }
 
@@ -613,7 +623,6 @@
     ctx.restore();
   }
 
-  /* 底部自动避让区：洛阳元素 + 牡丹 */
   function drawBottomDecor(st, x, y, w, h) {
     const hasLm = st.landmark !== 'none';
     const hasPeony = st.peony !== 'none';
@@ -649,7 +658,6 @@
         peonyRect = rectFromCenter(cx, cy, size);
       }
     } else {
-      // 正文太长、底部空间很窄：默认淡成水印，但微调仍可移动/放大
       if (hasLm) {
         lmRect = { x: x + w * 0.1, y: y - 30, w: w * 0.5, h: 150 };
         lmAlpha = 0.12;
@@ -791,7 +799,6 @@
     const textH = Math.min(perCol * blh, maxBodyBottom - bodyTop);
     const spaceBelow = Math.max(0, maxBodyBottom - (bodyTop + textH));
 
-    // 底部空白区放剪影与牡丹（自动避让，支持微调）
     drawBottomDecor(st, M, bodyTop + textH + 10, CW, Math.max(0, spaceBelow - 12));
 
     const bodyH = Math.min(maxBodyBottom - bodyTop, Math.max(100, perCol * blh));
@@ -855,7 +862,6 @@
     ctx.fillStyle = g;
     ctx.fillRect(0, H * 0.5, W, H * 0.5);
 
-    // 右侧放元素剪影 + 牡丹，避开左下压字标题
     if (st.landmark !== 'none') {
       drawLandmarkAdjusted(
         st.landmark,
@@ -1121,7 +1127,6 @@
       }
     }
 
-    // 左图下方放元素剪影，右下放牡丹
     if (st.landmark !== 'none') {
       drawLandmarkAdjusted(
         st.landmark,
@@ -1547,7 +1552,7 @@
     try {
       cv.toBlob(function (blob) {
         if (!blob) {
-          alert('导出失败：请确认 img/ 图片已正常加载（同源 GitHub Pages 一般可直接导出）。');
+          alert('导出失败：请确认 img/ 图片已正常加载（GitHub Pages 同源一般可直接导出）。');
           return;
         }
         const a = document.createElement('a');
@@ -1559,12 +1564,12 @@
         setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
       }, 'image/png');
     } catch (err) {
-      alert('导出失败：请点击“手动载入 img 文件夹图片”选择 img 内全部 PNG 后重试。');
+      alert('导出失败：请点击“手动载入 img 文件夹图片”选择 img 内全部 webp/png 后重试。');
     }
   });
 
   /* =====================================================================
-     启动：等 img/ 资源就绪后首次绘制
+     启动
      ===================================================================== */
   syncAdjustUI();
   loadAllFromImgFolder().then(function () {

@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>世界气候类型分布 · 教学工坊</title>
+<style>
+  :root{
+    --bg:#f6faff; --panel:#ffffff; --border:#dbeafe;
+    --text:#0f172a; --muted:#64748b;
+    --blue:#2563eb; --blue-soft:#eff6ff; --cyan:#06b6d4;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Inter","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    background:var(--bg); color:var(--text); min-height:100vh;
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(37,99,235,.08), transparent 40%),
+      radial-gradient(circle at 85% 0%, rgba(6,182,212,.08), transparent 35%);
+    line-height:1.6;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:40px 24px 56px}
+  .back{
+    display:inline-flex;align-items:center;gap:6px;font-size:13px;
+    color:var(--blue);text-decoration:none;margin-bottom:24px;
+    padding:6px 12px;border-radius:8px;transition:.2s;
+  }
+  .back:hover{background:var(--blue-soft)}
+  .badge{
+    display:inline-block;font-size:12px;letter-spacing:2px;
+    color:var(--blue);background:var(--blue-soft);
+    border:1px solid var(--border);border-radius:999px;
+    padding:5px 14px;margin-bottom:14px;
+  }
+  h1{font-size:28px;margin-bottom:8px;letter-spacing:.5px}
+  h1 span{color:var(--blue)}
+  .sub{color:var(--muted);font-size:14px;line-height:1.9;margin-bottom:28px;max-width:700px}
+  .layout{
+    display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,.85fr);
+    gap:22px;align-items:start;
+  }
+  @media(max-width:900px){.layout{grid-template-columns:1fr}}
+  .stage{
+    background:var(--panel);border:1px solid var(--border);border-radius:16px;
+    padding:16px;box-shadow:0 2px 12px rgba(37,99,235,.04);
+  }
+  .canvas-wrap{
+    position:relative;
+    aspect-ratio:4/3;
+    border-radius:12px;
+    overflow:hidden;
+    background:#f8fbff;
+    border:1px solid var(--border);
+  }
+  .canvas-wrap canvas{display:block;width:100%;height:100%;cursor:pointer}
+  .panel{
+    background:var(--panel);border:1px solid var(--border);border-radius:16px;
+    padding:20px;box-shadow:0 2px 12px rgba(37,99,235,.04);
+    margin-bottom:16px;
+  }
+  .panel h3{
+    font-size:15px;margin-bottom:14px;display:flex;align-items:center;gap:8px;
+  }
+  .panel h3::before{
+    content:"";width:4px;height:14px;border-radius:2px;
+    background:linear-gradient(180deg,var(--blue),var(--cyan));
+  }
+  button{
+    border:1px solid var(--border);background:var(--blue-soft);
+    color:var(--blue);padding:8px 12px;border-radius:10px;
+    font-size:13px;cursor:pointer;transition:.2s;font-family:inherit;
+    font-weight:600;
+  }
+  button:hover{background:#dbeafe;border-color:#93c5fd}
+  button:active{transform:translateY(1px)}
+  button.on{
+    background:linear-gradient(135deg,var(--blue),var(--cyan));
+    border:none;color:#fff;box-shadow:0 6px 16px rgba(37,99,235,.25);
+  }
+  .climate-buttons{
+    display:grid;grid-template-columns:1fr 1fr;gap:6px;
+  }
+  .climate-buttons button{
+    padding:7px 4px;font-size:12px;text-align:center;
+  }
+  .chart-wrap{
+    border:1px solid var(--border);border-radius:10px;
+    overflow:hidden;background:#fff;
+  }
+  .chart-wrap canvas{display:block;width:100%;height:200px}
+  .row{
+    display:flex;justify-content:space-between;align-items:flex-start;
+    padding:7px 0;border-bottom:1px dashed var(--border);
+    font-size:12.5px;color:var(--muted);gap:10px;
+  }
+  .row:last-child{border-bottom:none}
+  .row b{color:var(--blue);font-weight:600;text-align:right;max-width:60%}
+  .tip{font-size:13px;line-height:1.75;color:var(--muted);margin:0}
+  .tip strong{color:var(--text);font-weight:600}
+  footer{margin-top:48px;text-align:center;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../../">← 返回教学工坊</a>
+  <div class="badge">GEOGRAPHY · 气候</div>
+  <h1>世界气候类型分布 <span>互动演示</span></h1>
+  <p class="sub">点击右侧气候类型或直接点击地图区域，查看该气候的分布位置、气温曲线与降水柱状图、气候特征和成因。</p>
+
+  <div class="layout">
+    <section class="stage">
+      <div class="canvas-wrap">
+        <canvas id="stage"></canvas>
+      </div>
+    </section>
+
+    <aside>
+      <div class="panel">
+        <h3>气候类型</h3>
+        <div class="climate-buttons" id="climateButtons"></div>
+      </div>
+
+      <div class="panel">
+        <h3>气温曲线与降水柱状图</h3>
+        <div class="chart-wrap"><canvas id="chart"></canvas></div>
+      </div>
+
+      <div class="panel">
+        <h3 id="infoTitle">热带雨林气候</h3>
+        <div id="infoDesc"></div>
+      </div>
+
+      <div class="panel">
+        <h3>判读方法</h3>
+        <p class="tip">
+          先看<strong>气温曲线</strong>：最冷月均温 &gt; 15℃ 为热带，0—15℃ 为亚热带或温带海洋性，&lt; 0℃ 为温带或寒带。<br>
+          再看<strong>降水柱</strong>：全年多雨、夏雨型、冬雨型、全年少雨，结合气温判断半球和气候类型。
+        </p>
+      </div>
+    </aside>
+  </div>
+  <footer>次元码农 · 教学工坊 &nbsp;|&nbsp; Powered by GitHub Pages</footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ==================== 数据 ==================== */
+  const climates = {
+    tropical_rainforest: {
+      name: '热带雨林气候', shortName: '热带雨林', color: '#1e8e3e',
+      temp: [27,27,27,27,26,26,26,27,28,28,28,27],
+      precip: [240,220,280,290,260,230,200,180,190,220,240,250],
+      feature: '全年高温多雨',
+      cause: '终年受赤道低气压带控制',
+      distribution: '赤道附近（亚马孙平原、刚果盆地、马来群岛）',
+      judgment: '最冷月均温 > 15℃，各月降水 > 100mm',
+    },
+    tropical_savanna: {
+      name: '热带草原气候', shortName: '热带草原', color: '#8bc34a',
+      temp: [25,28,30,31,30,28,26,25,26,27,26,25],
+      precip: [0,0,5,20,80,180,250,290,180,50,5,0],
+      feature: '全年高温，干湿季分明',
+      cause: '赤道低气压带与信风带交替控制',
+      distribution: '非洲中部、巴西高原、澳大利亚北部',
+      judgment: '最冷月 > 15℃，降水集中夏季，有干湿季',
+    },
+    tropical_monsoon: {
+      name: '热带季风气候', shortName: '热带季风', color: '#4caf50',
+      temp: [24,24,26,28,30,29,27,27,27,28,27,25],
+      precip: [0,1,0,1,20,500,700,450,280,60,15,3],
+      feature: '全年高温，旱雨季分明，雨季降水极大',
+      cause: '海陆热力性质差异 + 气压带风带季节移动',
+      distribution: '印度半岛、中南半岛、海南岛',
+      judgment: '最冷月 > 15℃，雨季月降水 > 500mm',
+    },
+    tropical_desert: {
+      name: '热带沙漠气候', shortName: '热带沙漠', color: '#e8c56a',
+      temp: [13,15,18,22,26,28,29,28,26,23,18,14],
+      precip: [5,4,3,1,0,0,0,0,0,1,3,5],
+      feature: '全年炎热干燥',
+      cause: '副热带高气压带或信风带控制',
+      distribution: '南北回归线附近大陆内部和西岸（撒哈拉、阿拉伯）',
+      judgment: '最冷月 > 10℃，年降水 < 50mm',
+    },
+    subtropical_monsoon: {
+      name: '亚热带季风气候', shortName: '亚热带季风', color: '#66bb6a',
+      temp: [4,5,9,15,20,24,28,28,24,19,12,6],
+      precip: [50,58,84,95,105,160,150,130,80,55,45,38],
+      feature: '夏季高温多雨，冬季温和少雨',
+      cause: '海陆热力性质差异',
+      distribution: '南北纬 25°—35° 大陆东岸（我国秦岭—淮河以南）',
+      judgment: '最冷月 0—15℃，夏季降水多',
+    },
+    mediterranean: {
+      name: '地中海气候', shortName: '地中海', color: '#ff9800',
+      temp: [8,9,12,15,19,23,26,26,22,17,12,9],
+      precip: [80,75,65,65,45,30,20,30,70,110,110,95],
+      feature: '夏季炎热干燥，冬季温和多雨',
+      cause: '副热带高气压带与西风带交替控制',
+      distribution: '南北纬 30°—40° 大陆西岸（地中海沿岸）',
+      judgment: '最冷月 5—10℃，夏季降水最少（雨热不同期）',
+    },
+    temperate_oceanic: {
+      name: '温带海洋性气候', shortName: '温带海洋性', color: '#4dd0e1',
+      temp: [5,5,7,9,13,16,18,18,15,12,8,6],
+      precip: [55,45,40,45,50,55,50,55,55,65,60,55],
+      feature: '全年温和湿润，降水均匀',
+      cause: '终年受西风带控制',
+      distribution: '南北纬 40°—60° 大陆西岸（西欧、新西兰）',
+      judgment: '最冷月 0—10℃，最热月 < 20℃，各月降水约 50mm',
+    },
+    temperate_monsoon: {
+      name: '温带季风气候', shortName: '温带季风', color: '#81c784',
+      temp: [-4,-1,6,14,20,24,26,25,20,13,4,-2],
+      precip: [3,5,8,20,35,75,175,180,50,20,10,3],
+      feature: '夏季高温多雨，冬季寒冷干燥',
+      cause: '海陆热力性质差异',
+      distribution: '南北纬 35°—55° 大陆东岸（我国华北、东北）',
+      judgment: '最冷月 < 0℃，夏季降水集中',
+    },
+    temperate_continental: {
+      name: '温带大陆性气候', shortName: '温带大陆性', color: '#bcaaa4',
+      temp: [-13,-11,-3,10,17,22,24,22,16,7,-3,-11],
+      precip: [10,10,15,25,30,35,25,25,20,20,15,10],
+      feature: '冬冷夏热，气温年较差大，降水少',
+      cause: '深居内陆，受海洋影响小',
+      distribution: '亚欧大陆和北美大陆内部',
+      judgment: '最冷月 < 0℃，最热月 > 20℃，年较差大',
+    },
+    subarctic: {
+      name: '亚寒带针叶林气候', shortName: '亚寒带针叶林', color: '#3f7d5a',
+      temp: [-40,-35,-20,-5,7,15,18,15,7,-8,-28,-38],
+      precip: [8,8,10,15,20,30,35,35,25,15,12,10],
+      feature: '冬季严寒漫长，夏季温暖短促',
+      cause: '纬度高，受极地气团控制',
+      distribution: '北纬 50°—70° 亚欧、北美大陆北部',
+      judgment: '最冷月 < -20℃，最热月 10—20℃',
+    },
+    tundra: {
+      name: '苔原气候', shortName: '苔原', color: '#90caf9',
+      temp: [-28,-28,-25,-15,-5,2,5,4,0,-8,-18,-25],
+      precip: [15,12,12,12,15,20,25,25,20,18,15,15],
+      feature: '全年严寒，最热月均温 0—10℃',
+      cause: '纬度高，受极地气团控制',
+      distribution: '北冰洋沿岸、格陵兰岛沿海',
+      judgment: '最热月 0—10℃，全年低温',
+    },
+    ice_cap: {
+      name: '冰原气候', shortName: '冰原', color: '#e3f2fd',
+      temp: [-45,-45,-42,-30,-15,-2,2,0,-8,-20,-35,-42],
+      precip: [10,8,8,8,10,15,20,20,15,12,10,10],
+      feature: '全年酷寒，最热月均温 < 0℃',
+      cause: '纬度高，冰雪反射强',
+      distribution: '南极大陆、格陵兰岛内部',
+      judgment: '最热月 < 0℃，全年严寒',
+    },
+    highland: {
+      name: '高原山地气候', shortName: '高原山地', color: '#9575cd',
+      temp: [-2,1,5,8,12,16,15,15,14,9,3,-1],
+      precip: [0,1,2,5,20,70,120,130,60,10,2,1],
+      feature: '气温低，日较差大，降水少',
+      cause: '海拔高，气温随海拔升高而降低',
+      distribution: '青藏高原、安第斯山脉、东非高原',
+      judgment: '各月气温偏低，降水少，垂直差异明显',
+    },
+  };
+
+  // 北半球理想大陆分区（y: 0=90°N, 1=0°）
+  const regions = [
+    { id: 'tropical_rainforest', x1: 0,    x2: 1,   y1: 0.889, y2: 1.0   },
+    { id: 'tropical_savanna',    x1: 0,    x2: 0.5, y1: 0.778, y2: 0.889 },
+    { id: 'tropical_monsoon',    x1: 0.5,  x2: 1,   y1: 0.778, y2: 0.889 },
+    { id: 'tropical_desert',     x1: 0,    x2: 0.5, y1: 0.667, y2: 0.778 },
+    { id: 'subtropical_monsoon', x1: 0.5,  x2: 1,   y1: 0.667, y2: 0.778 },
+    { id: 'mediterranean',       x1: 0,    x2: 0.35,y1: 0.556, y2: 0.667 },
+    { id: 'temperate_continental',x1: 0.35,x2: 0.7, y1: 0.333, y2: 0.667 },
+    { id: 'subtropical_monsoon', x1: 0.7,  x2: 1,   y1: 0.556, y2: 0.667 },
+    { id: 'temperate_oceanic',   x1: 0,    x2: 0.35,y1: 0.333, y2: 0.556 },
+    { id: 'temperate_monsoon',   x1: 0.7,  x2: 1,   y1: 0.333, y2: 0.556 },
+    { id: 'subarctic',           x1: 0,    x2: 1,   y1: 0.222, y2: 0.333 },
+    { id: 'tundra',              x1: 0,    x2: 1,   y1: 0.111, y2: 0.222 },
+    { id: 'ice_cap',             x1: 0,    x2: 1,   y1: 0,     y2: 0.111 },
+  ];
+
+  const labels = [
+    { x: 0.50, y: 0.945, text: '热带雨林' },
+    { x: 0.25, y: 0.833, text: '热带草原' },
+    { x: 0.75, y: 0.833, text: '热带季风' },
+    { x: 0.25, y: 0.722, text: '热带沙漠' },
+    { x: 0.75, y: 0.722, text: '亚热带季风' },
+    { x: 0.85, y: 0.611, text: '亚热带季风' },
+    { x: 0.175,y: 0.611, text: '地中海' },
+    { x: 0.525,y: 0.38,  text: '温带大陆性' },
+    { x: 0.175,y: 0.444, text: '温带海洋性' },
+    { x: 0.85, y: 0.444, text: '温带季风' },
+    { x: 0.50, y: 0.278, text: '亚寒带针叶林' },
+    { x: 0.50, y: 0.167, text: '苔原' },
+    { x: 0.50, y: 0.055, text: '冰原' },
+  ];
+
+  const PAD = { l: 54, r: 18, t: 26, b: 40 };
+  const state = { selected: 'tropical_rainforest' };
+
+  /* ==================== DOM ==================== */
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const chartCanvas = document.getElementById('chart');
+  const pctx = chartCanvas.getContext('2d');
+  const buttonsWrap = document.getElementById('climateButtons');
+  const infoTitle = document.getElementById('infoTitle');
+  const infoDesc = document.getElementById('infoDesc');
+
+  /* ==================== 生成按钮 ==================== */
+  Object.keys(climates).forEach(id => {
+    const c = climates[id];
+    const btn = document.createElement('button');
+    btn.textContent = c.shortName;
+    btn.dataset.id = id;
+    btn.addEventListener('click', () => selectClimate(id));
+    buttonsWrap.appendChild(btn);
+  });
+
+  function updateButtons() {
+    buttonsWrap.querySelectorAll('button').forEach(b => {
+      b.classList.toggle('on', b.dataset.id === state.selected);
+    });
+  }
+
+  /* ==================== 主图绘制 ==================== */
+  function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width && rect.height) {
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    const crect = chartCanvas.getBoundingClientRect();
+    if (crect.width && crect.height) {
+      chartCanvas.width = Math.round(crect.width * dpr);
+      chartCanvas.height = Math.round(crect.height * dpr);
+      pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    draw();
+    drawChart(state.selected);
+  }
+
+  function draw() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#f8fbff';
+    ctx.fillRect(0, 0, w, h);
+
+    const mw = w - PAD.l - PAD.r;
+    const mh = h - PAD.t - PAD.b;
+
+    drawGrid(mw, mh);
+    drawRegions(mw, mh);
+    drawHighland(mw, mh);
+    drawLabels(mw, mh);
+    drawAxis(mw, mh);
+  }
+
+  function drawGrid(mw, mh) {
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.font = '11px sans-serif';
+    ctx.fillStyle = '#64748b';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+
+    for (let lat = 0; lat <= 90; lat += 10) {
+      const ny = (90 - lat) / 90;
+      const py = PAD.t + ny * mh;
+      ctx.beginPath();
+      ctx.moveTo(PAD.l, py);
+      ctx.lineTo(PAD.l + mw, py);
+      ctx.stroke();
+      ctx.fillText(lat + '°', PAD.l - 6, py);
+    }
+    ctx.setLineDash([]);
+  }
+
+  function drawRegions(mw, mh) {
+    const anySelected = !!state.selected;
+    for (const r of regions) {
+      const c = climates[r.id];
+      if (!c) continue;
+      const x = PAD.l + r.x1 * mw;
+      const y = PAD.t + r.y1 * mh;
+      const rw = (r.x2 - r.x1) * mw;
+      const rh = (r.y2 - r.y1) * mh;
+      const isSel = state.selected === r.id;
+
+      ctx.globalAlpha = anySelected ? (isSel ? 0.92 : 0.25) : 0.78;
+      ctx.fillStyle = c.color;
+      ctx.fillRect(x, y, rw, rh);
+      ctx.globalAlpha = 1;
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x, y, rw, rh);
+
+      if (isSel) {
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(x, y, rw, rh);
+      }
+    }
+  }
+
+  function drawHighland(mw, mh) {
+    const cx = PAD.l + 0.46 * mw;
+    const cy = PAD.t + 0.52 * mh;
+    const rx = 0.065 * mw;
+    const ry = 0.065 * mh;
+    const isSel = state.selected === 'highland';
+    const anySel = !!state.selected;
+
+    ctx.globalAlpha = anySel ? (isSel ? 0.92 : 0.3) : 0.78;
+    ctx.fillStyle = climates.highland.color;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    ctx.strokeStyle = isSel ? '#0f172a' : 'rgba(255,255,255,0.9)';
+    ctx.lineWidth = isSel ? 2.5 : 1.5;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const tw = ctx.measureText('高原山地').width;
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.fillRect(cx - tw/2 - 3, cy - 8, tw + 6, 16);
+    ctx.fillStyle = '#4c1d95';
+    ctx.fillText('高原山地', cx, cy);
+  }
+
+  function drawLabels(mw, mh) {
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const l of labels) {
+      const px = PAD.l + l.x * mw;
+      const py = PAD.t + l.y * mh;
+      const tw = ctx.measureText(l.text).width;
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      ctx.fillRect(px - tw/2 - 4, py - 9, tw + 8, 18);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillText(l.text, px, py);
+    }
+  }
+
+  function drawAxis(mw, mh) {
+    ctx.font = '12px sans-serif';
+    ctx.fillStyle = '#475569';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    const y = PAD.t + mh + 12;
+    ctx.fillText('大陆西岸', PAD.l + mw * 0.15, y);
+    ctx.fillText('大陆内部', PAD.l + mw * 0.5, y);
+    ctx.fillText('大陆东岸', PAD.l + mw * 0.85, y);
+  }
+
+  /* ==================== 气候直方图 ==================== */
+  function drawChart(id) {
+    const c = climates[id];
+    const w = chartCanvas.clientWidth, h = chartCanvas.clientHeight;
+    if (!w || !h) return;
+    pctx.clearRect(0, 0, w, h);
+    pctx.fillStyle = '#fff';
+    pctx.fillRect(0, 0, w, h);
+
+    const pad = { l: 34, r: 38, t: 16, b: 22 };
+    const cw = w - pad.l - pad.r;
+    const ch = h - pad.t - pad.b;
+
+    const minT = Math.min(...c.temp);
+    const maxT = Math.max(...c.temp);
+    const tMin = Math.floor((minT - 5) / 10) * 10;
+    const tMax = Math.ceil((maxT + 5) / 10) * 10;
+    const tRange = Math.max(20, tMax - tMin);
+
+    const maxP = Math.max(...c.precip);
+    const pMax = Math.max(200, Math.ceil(maxP / 100) * 100);
+
+    // 温度网格
+    pctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
+    pctx.lineWidth = 1;
+    pctx.font = '9px sans-serif';
+    pctx.fillStyle = '#94a3b8';
+    pctx.textAlign = 'right';
+    pctx.textBaseline = 'middle';
+    for (let t = tMin; t <= tMax; t += 10) {
+      const y = pad.t + ch - ((t - tMin) / tRange) * ch;
+      pctx.beginPath();
+      pctx.moveTo(pad.l, y);
+      pctx.lineTo(pad.l + cw, y);
+      pctx.stroke();
+      pctx.fillText(t + '°', pad.l - 4, y);
+    }
+
+    // 降水柱
+    const barW = cw / 12 * 0.62;
+    for (let i = 0; i < 12; i++) {
+      const x = pad.l + (i + 0.5) * cw / 12;
+      const barH = (c.precip[i] / pMax) * ch;
+      pctx.fillStyle = 'rgba(59, 130, 246, 0.55)';
+      pctx.fillRect(x - barW / 2, pad.t + ch - barH, barW, barH);
+      pctx.strokeStyle = 'rgba(59, 130, 246, 0.9)';
+      pctx.lineWidth = 1;
+      pctx.strokeRect(x - barW / 2, pad.t + ch - barH, barW, barH);
+    }
+
+    // 气温曲线
+    pctx.beginPath();
+    for (let i = 0; i < 12; i++) {
+      const x = pad.l + (i + 0.5) * cw / 12;
+      const y = pad.t + ch - ((c.temp[i] - tMin) / tRange) * ch;
+      if (i === 0) pctx.moveTo(x, y);
+      else pctx.lineTo(x, y);
+    }
+    pctx.strokeStyle = '#ef4444';
+    pctx.lineWidth = 2;
+    pctx.stroke();
+
+    for (let i = 0; i < 12; i++) {
+      const x = pad.l + (i + 0.5) * cw / 12;
+      const y = pad.t + ch - ((c.temp[i] - tMin) / tRange) * ch;
+      pctx.fillStyle = '#ef4444';
+      pctx.beginPath();
+      pctx.arc(x, y, 2.5, 0, Math.PI * 2);
+      pctx.fill();
+    }
+
+    // 右轴降水刻度
+    pctx.textAlign = 'left';
+    pctx.fillStyle = '#94a3b8';
+    for (let i = 0; i <= 4; i++) {
+      const p = pMax * i / 4;
+      const y = pad.t + ch - (p / pMax) * ch;
+      pctx.fillText(Math.round(p) + '', pad.l + cw + 4, y);
+    }
+
+    // 月份
+    pctx.textAlign = 'center';
+    pctx.textBaseline = 'top';
+    pctx.fillStyle = '#94a3b8';
+    for (let i = 0; i < 12; i++) {
+      const x = pad.l + (i + 0.5) * cw / 12;
+      pctx.fillText((i + 1) + '', x, pad.t + ch + 4);
+    }
+
+    // 轴标题
+    pctx.fillStyle = '#64748b';
+    pctx.font = '10px sans-serif';
+    pctx.textAlign = 'left';
+    pctx.fillText('气温 ℃', 2, 6);
+    pctx.textAlign = 'right';
+    pctx.fillText('降水 mm', w - 2, 6);
+  }
+
+  /* ==================== 信息面板 ==================== */
+  function updateInfo(id) {
+    const c = climates[id];
+    infoTitle.textContent = c.name;
+    infoDesc.innerHTML =
+      '<div class="row"><span>气候特征</span><b>' + c.feature + '</b></div>' +
+      '<div class="row"><span>成因</span><b>' + c.cause + '</b></div>' +
+      '<div class="row"><span>分布</span><b>' + c.distribution + '</b></div>' +
+      '<div class="row"><span>判读要点</span><b>' + c.judgment + '</b></div>';
+  }
+
+  /* ==================== 选择 ==================== */
+  function selectClimate(id) {
+    if (!climates[id]) return;
+    state.selected = id;
+    draw();
+    drawChart(id);
+    updateInfo(id);
+    updateButtons();
+  }
+
+  /* ==================== 点击地图 ==================== */
+  canvas.addEventListener('click', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    const mw = rect.width - PAD.l - PAD.r;
+    const mh = rect.height - PAD.t - PAD.b;
+    const nx = (mx - PAD.l) / mw;
+    const ny = (my - PAD.t) / mh;
+    if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return;
+
+    // 高原山地椭圆优先
+    const hx = 0.46, hy = 0.52, hrx = 0.065, hry = 0.065;
+    if (((nx - hx) / hrx) ** 2 + ((ny - hy) / hry) ** 2 <= 1) {
+      selectClimate('highland');
+      return;
+    }
+
+    for (const r of regions) {
+      if (nx >= r.x1 && nx <= r.x2 && ny >= r.y1 && ny <= r.y2) {
+        selectClimate(r.id);
+        return;
+      }
+    }
+  });
+
+  /* ==================== 启动 ==================== */
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(resize).observe(canvas.parentElement);
+    new ResizeObserver(resize).observe(chartCanvas.parentElement);
+  }
+  window.addEventListener('resize', resize);
+
+  resize();
+  selectClimate('tropical_rainforest');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>中国地形综合互动地图</title>
+<style>
+  :root{
+    --bg:#f6faff; --panel:#ffffff; --border:#dbeafe;
+    --text:#0f172a; --muted:#64748b;
+    --blue:#2563eb; --blue-soft:#eff6ff; --cyan:#06b6d4;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Inter","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    background:var(--bg); color:var(--text); min-height:100vh;
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(37,99,235,.08), transparent 40%),
+      radial-gradient(circle at 85% 0%, rgba(6,182,212,.08), transparent 35%);
+    line-height:1.6;
+  }
+  .wrap{max-width:1240px;margin:0 auto;padding:36px 24px 56px}
+  .back{
+    display:inline-flex;align-items:center;gap:6px;font-size:13px;
+    color:var(--blue);text-decoration:none;margin-bottom:22px;
+    padding:6px 12px;border-radius:8px;transition:.2s;
+  }
+  .back:hover{background:var(--blue-soft)}
+  .badge{
+    display:inline-block;font-size:12px;letter-spacing:2px;
+    color:var(--blue);background:var(--blue-soft);
+    border:1px solid var(--border);border-radius:999px;
+    padding:5px 14px;margin-bottom:12px;
+  }
+  h1{font-size:27px;margin-bottom:8px;letter-spacing:.5px}
+  h1 span{color:var(--blue)}
+  .sub{color:var(--muted);font-size:14px;line-height:1.9;margin-bottom:22px;max-width:780px}
+  .layout{
+    display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,.78fr);
+    gap:20px;align-items:start;
+  }
+  @media(max-width:980px){.layout{grid-template-columns:1fr}}
+  .stage{
+    background:var(--panel);border:1px solid var(--border);border-radius:16px;
+    padding:14px;box-shadow:0 2px 12px rgba(37,99,235,.04);
+    position:relative;
+  }
+  .canvas-wrap{
+    position:relative;
+    aspect-ratio:4/3;
+    border-radius:12px;
+    overflow:hidden;
+    background:#d6e6ef;
+    border:1px solid var(--border);
+  }
+  .canvas-wrap canvas{display:block;width:100%;height:100%;cursor:pointer}
+  .loading{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    background:rgba(248,251,255,.95);color:var(--blue);font-size:14px;
+    flex-direction:column;gap:10px;z-index:5;text-align:center;padding:20px;
+  }
+  .loading small{color:var(--muted);font-size:12px;max-width:340px;line-height:1.6}
+  .loading.hide{display:none}
+  .panel{
+    background:var(--panel);border:1px solid var(--border);border-radius:16px;
+    padding:16px 18px;box-shadow:0 2px 12px rgba(37,99,235,.04);
+    margin-bottom:12px;
+  }
+  .panel h3{
+    font-size:13.5px;margin-bottom:12px;display:flex;align-items:center;gap:8px;
+  }
+  .panel h3::before{
+    content:"";width:4px;height:14px;border-radius:2px;
+    background:linear-gradient(180deg,var(--blue),var(--cyan));
+  }
+  button{
+    border:1px solid var(--border);background:var(--blue-soft);
+    color:var(--blue);padding:7px 10px;border-radius:9px;
+    font-size:12.5px;cursor:pointer;transition:.15s;font-family:inherit;
+    font-weight:600;
+  }
+  button:hover{background:#dbeafe;border-color:#93c5fd}
+  button.on{
+    background:linear-gradient(135deg,var(--blue),var(--cyan));
+    border:none;color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.25);
+  }
+  .layer-buttons{
+    display:grid;grid-template-columns:1fr 1fr;gap:7px;
+  }
+  .layer-buttons button{
+    padding:8px 4px;font-size:12.5px;text-align:center;
+  }
+  .row{
+    display:flex;justify-content:space-between;align-items:flex-start;
+    padding:6px 0;border-bottom:1px dashed var(--border);
+    font-size:12.5px;color:var(--muted);gap:10px;
+  }
+  .row:last-child{border-bottom:none}
+  .row b{color:var(--blue);font-weight:600;text-align:right;max-width:62%}
+  .tip{font-size:12.5px;line-height:1.75;color:var(--muted);margin:0}
+  .tip strong{color:var(--text);font-weight:600}
+  .legend{
+    display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--muted);
+    margin-top:8px;
+  }
+  .legend span{display:inline-flex;align-items:center;gap:4px}
+  .swatch{width:12px;height:12px;border-radius:3px;display:inline-block}
+  footer{margin-top:40px;text-align:center;color:var(--muted);font-size:12px}
+
+  /* 效果图左下角温度带图例卡片 */
+  #climateLegend{
+    display:none;
+    position:absolute; left:14px; bottom:14px;
+    background:rgba(255,255,255,.94);
+    border:1px solid #d0d7de;
+    border-radius:10px;
+    padding:12px 14px;
+    font-size:12.5px;
+    color:#2b2b25;
+    box-shadow:0 3px 10px rgba(0,0,0,.12);
+    z-index:6;
+    line-height:1.45;
+    pointer-events:none;
+  }
+  #climateLegend h4{font-size:13px;margin-bottom:8px;font-weight:700;color:#222}
+  #climateLegend .item{display:flex;align-items:center;gap:8px;margin:5px 0}
+  #climateLegend .box{width:15px;height:13px;border-radius:3px;border:1px solid rgba(0,0,0,.22);flex:none}
+  #climateLegend .dash{width:18px;height:0;border-top:2.5px dashed;flex:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../../">← 返回教学工坊</a>
+  <div class="badge">GEOGRAPHY · 中国地形</div>
+  <h1>中国地形 <span>综合互动地图</span></h1>
+  <p class="sub">在真实省界底图上切换查看三级阶梯、地形单元、山脉名山、河流水系、气候分区、省区地形六个图层。每次只显示一个图层，点击右侧开关切换；再点一次当前图层可关闭。</p>
+
+  <div class="layout">
+    <section class="stage">
+      <div class="canvas-wrap">
+        <canvas id="stage"></canvas>
+        <div id="climateLegend"></div>
+        <div class="loading" id="loading">
+          <div>正在加载中国省界数据…</div>
+          <small>请确保 <code>china-geo.js</code> 与本页面放在同一目录下</small>
+        </div>
+      </div>
+    </section>
+
+    <aside>
+      <div class="panel">
+        <h3>图层开关（单选）</h3>
+        <div class="layer-buttons" id="layerButtons"></div>
+        <div class="legend">
+          <span><i class="swatch" style="background:#c8a882"></i>高原</span>
+          <span><i class="swatch" style="background:#f0d264"></i>盆地</span>
+          <span><i class="swatch" style="background:#8cc882"></i>平原</span>
+          <span><i class="swatch" style="background:#c8dc78"></i>丘陵</span>
+          <span><i class="swatch" style="background:#dc2626;border-radius:50%"></i>名山</span>
+          <span><i class="swatch" style="background:#3b82f6;border-radius:50%"></i>湖泊</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3 id="infoTitle">点击查看</h3>
+        <div id="infoDesc">
+          <p class="tip">打开一个图层后，点击地图上的地形单元、山脉、名山、河流、湖泊、气候区或省份，这里会显示对应信息。</p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>地形总览</h3>
+        <p class="tip">
+          中国地势<strong>西高东低，呈三级阶梯状分布</strong>：<br>
+          · 第一阶梯：青藏高原，平均海拔 4000m 以上<br>
+          · 第二阶梯：高原和盆地，海拔 1000—2000m<br>
+          · 第三阶梯：平原和丘陵，海拔 500m 以下<br>
+          分界线：<strong>昆仑山—祁连山—横断山</strong> / <strong>大兴安岭—太行山—巫山—雪峰山</strong>。
+        </p>
+      </div>
+    </aside>
+  </div>
+  <footer>次元码农 · 教学工坊 &nbsp;|&nbsp; 底图数据：阿里云 DataV.GeoAtlas</footer>
+</div>
+
+<script src="./china-geo.js"></script>
+<script>
+(function(){
+"use strict";
+
+/* ==================== 地形单元 ==================== */
+const TERRAINS = [
+  { name:'青藏高原', type:'plateau', lon:88.5, lat:33, rx:9, ry:5.5,
+    desc:'世界屋脊，平均海拔 4000m 以上。冰川广布，是长江、黄河、澜沧江的发源地。' },
+  { name:'内蒙古高原', type:'plateau', lon:112, lat:43, rx:9, ry:3,
+    desc:'中国第二大高原，地势平坦开阔，草原广布，东部是呼伦贝尔草原。' },
+  { name:'黄土高原', type:'plateau', lon:108.5, lat:37, rx:4, ry:2.5,
+    desc:'世界最大黄土堆积区，千沟万壑，水土流失严重。' },
+  { name:'云贵高原', type:'plateau', lon:104.5, lat:26, rx:4, ry:2.5,
+    desc:'喀斯特地貌发育，多峰林、溶洞、地下河。' },
+  { name:'塔里木盆地', type:'basin', lon:83, lat:39.5, rx:6, ry:3,
+    desc:'中国最大盆地，内有塔克拉玛干沙漠（中国最大沙漠）。' },
+  { name:'准噶尔盆地', type:'basin', lon:86, lat:45, rx:4, ry:2,
+    desc:'中国第二大盆地，西部有缺口，受西风影响。' },
+  { name:'柴达木盆地', type:'basin', lon:95, lat:37.5, rx:3, ry:1.5,
+    desc:'中国海拔最高盆地，矿产资源丰富，有"聚宝盆"之称。' },
+  { name:'四川盆地', type:'basin', lon:105.5, lat:30.5, rx:2.5, ry:2,
+    desc:'紫色盆地，成都平原被称为"天府之国"。' },
+  { name:'东北平原', type:'plain', lon:124.5, lat:45.5, rx:4, ry:3.5,
+    desc:'中国最大平原，黑土广布，是重要商品粮基地。' },
+  { name:'华北平原', type:'plain', lon:116.5, lat:36, rx:3.5, ry:3,
+    desc:'又称黄淮海平原，地势低平，人口稠密。' },
+  { name:'长江中下游平原', type:'plain', lon:114.5, lat:30.5, rx:5, ry:1.8,
+    desc:'"鱼米之乡"，河湖密布，是水稻和淡水渔业基地。' },
+  { name:'辽东丘陵', type:'hill', lon:122.5, lat:40.5, rx:1.5, ry:1,
+    desc:'苹果产区，千山为其主体。' },
+  { name:'山东丘陵', type:'hill', lon:118.5, lat:36.5, rx:2, ry:1,
+    desc:'泰山、崂山所在，苹果、花生的重要产区。' },
+  { name:'东南丘陵', type:'hill', lon:117.5, lat:26, rx:4, ry:2.5,
+    desc:'中国最大丘陵，红壤广布，是茶叶、柑橘产区。' },
+];
+
+/* ==================== 山脉 ==================== */
+const MOUNTAINS = [
+  { name:'天山', line:[[75,42],[80,42],[85,42.3],[90,42.8],[95,43]],
+    desc:'东西走向，新疆南北分界，吐鲁番盆地在其南侧。' },
+  { name:'昆仑山', line:[[76,36],[85,36.2],[95,36.5]],
+    desc:'东西走向，青藏高原北缘，第一、二级阶梯分界线。' },
+  { name:'喜马拉雅山', line:[[80,30],[85,28.3],[90,28],[95,28.5]],
+    desc:'世界最高山脉，珠穆朗玛峰 8848.86m 位于中尼边界。' },
+  { name:'祁连山', line:[[94,39],[98,38.3],[102,37.3]],
+    desc:'西北—东南走向，河西走廊南侧，第一、二级阶梯分界。' },
+  { name:'秦岭', line:[[105,34],[108,34],[111,33.5]],
+    desc:'东西走向，中国南北分界线，长江与黄河分水岭。' },
+  { name:'大兴安岭', line:[[122,52],[122,47],[121.5,44]],
+    desc:'东北—西南走向，第二、三级阶梯分界。' },
+  { name:'太行山', line:[[113,35],[113.5,38],[114,40]],
+    desc:'东北—西南走向，华北平原与黄土高原分界。' },
+  { name:'巫山', line:[[109.5,30],[110.5,31.3]],
+    desc:'东北—西南走向，长江三峡所在地。' },
+  { name:'雪峰山', line:[[110,27],[111,29]],
+    desc:'东北—西南走向，第二、三级阶梯分界线南段。' },
+  { name:'南岭', line:[[110,25],[113,25.2],[115,25.3]],
+    desc:'东西走向，长江与珠江分水岭。' },
+  { name:'横断山', line:[[99,27],[100,30],[101.5,32]],
+    desc:'南北走向，山高谷深，第一、二级阶梯分界。' },
+  { name:'长白山', line:[[126,42],[128,42.3],[130,42.3]],
+    desc:'东北—西南走向，中朝界山，主峰白云峰。' },
+  { name:'武夷山', line:[[116,26],[117,27],[118,28]],
+    desc:'东北—西南走向，江西与福建界山。' },
+  { name:'台湾山脉', line:[[121,23.5],[121.3,24.5],[121.5,25.2]],
+    desc:'东北—西南走向，主峰玉山（3952m）是中国东部最高峰。' },
+  { name:'大别山', line:[[114.5,31],[116,31.3],[117,31.5]],
+    desc:'东西走向，湖北、河南、安徽三省界山。' },
+];
+
+/* ==================== 名山 ==================== */
+const PEAKS = [
+  { name:'珠穆朗玛峰', lon:86.92, lat:27.99, desc:'8848.86m，世界最高峰，中尼界峰。' },
+  { name:'乔戈里峰', lon:76.51, lat:35.88, desc:'8611m，世界第二高峰，K2，攀登难度极大。' },
+  { name:'南迦巴瓦峰', lon:95.06, lat:29.63, desc:'7782m，"云中天堂"，雅鲁藏布大拐弯处。' },
+  { name:'贡嘎山', lon:101.88, lat:29.59, desc:'7556m，"蜀山之王"，横断山主峰。' },
+  { name:'梅里雪山', lon:98.68, lat:28.44, desc:'6740m，卡瓦格博，"日照金山"闻名。' },
+  { name:'冈仁波齐', lon:81.31, lat:31.07, desc:'6656m，神山之王，多宗教共尊的圣山。' },
+  { name:'托木尔峰', lon:80.12, lat:42.04, desc:'7443m，天山最高峰。' },
+  { name:'博格达峰', lon:88.30, lat:43.80, desc:'5445m，天山东段名峰，山下有天山天池。' },
+  { name:'玉山', lon:120.96, lat:23.47, desc:'3952m，中国东部最高峰，台湾最高峰。' },
+  { name:'太白山', lon:107.77, lat:33.96, desc:'3771.2m，秦岭主峰。' },
+  { name:'长白山', lon:128.06, lat:42.02, desc:'2691m，东北第一高峰，山顶有火山口天池。' },
+  { name:'五台山', lon:113.57, lat:39.08, desc:'3061.1m，华北屋脊，四大佛教名山。' },
+  { name:'华山', lon:110.08, lat:34.48, desc:'2154.9m，五岳之西岳，"奇险天下第一山"。' },
+  { name:'峨眉山', lon:103.34, lat:29.52, desc:'3099m，四大佛教名山，"峨眉天下秀"。' },
+  { name:'黄山', lon:118.16, lat:30.13, desc:'1864.8m，奇松怪石云海温泉四绝。' },
+  { name:'泰山', lon:117.11, lat:36.26, desc:'1532.7m，五岳之首，"会当凌绝顶，一览众山小"。' },
+  { name:'庐山', lon:115.99, lat:29.56, desc:'1473.4m，"匡庐奇秀甲天下"。' },
+  { name:'神农顶', lon:110.3, lat:31.45, desc:'3106.2m，"华中屋脊"，神农架原始森林腹地。' },
+  { name:'武当山', lon:111.00, lat:32.40, desc:'1612.1m，道教圣地。' },
+  { name:'五指山', lon:109.7, lat:18.9, desc:'1867m，海南最高峰，热带雨林保存完好。' },
+];
+
+/* ==================== 河流 ==================== */
+const RIVERS = [
+  { name:'长江', width:2.5,
+    line:[[91,33.5],[95,32.5],[99,29],[101.5,27],[104,28.5],[106.5,29.6],[108,30.5],
+          [111,30.7],[113,30.3],[114.3,30.5],[117,31],[118.8,32],[120.5,31.8],[121.5,31.5]],
+    desc:'中国第一长河，全长约 6300km，发源于唐古拉山，注入东海。' },
+  { name:'黄河', width:2.5,
+    line:[[96,35],[98.5,34.5],[101.5,35.5],[103.8,36],[105.5,37.5],[106.5,38.5],
+          [107.5,40],[109.5,40.5],[111,40],[110.5,37.5],[110.3,36],[110.4,34.8],
+          [112,34.8],[113.6,34.8],[115,35],[117,36.5],[118.5,37.5],[119.2,37.7]],
+    desc:'中国第二长河，全长约 5464km，含沙量世界第一，注入渤海。' },
+  { name:'珠江', width:2,
+    line:[[104,25],[107,23.5],[110,23],[111.5,23.3],[113.3,23.1],[113.6,22.8]],
+    desc:'华南最大水系，全长约 2214km，注入南海。' },
+  { name:'黑龙江', width:2,
+    line:[[127,53],[125,50.5],[123.9,47.5],[127,46.5],[130.5,46.8],[132.5,47.7]],
+    desc:'中俄界河，中国最北水系，注入鄂霍次克海。' },
+  { name:'淮河', width:1.5,
+    line:[[113.5,32.4],[115,32.5],[117,32.6],[118.5,33.2],[119.2,33.4]],
+    desc:'中国南北分界河流之一，大部分水经京杭运河注入长江。' },
+  { name:'塔里木河', width:1.5,
+    line:[[80,40.5],[83,41],[85,41.3],[88,40.9],[90.5,40]],
+    desc:'中国最长内流河，全长约 2179km，穿塔克拉玛干沙漠。' },
+  { name:'雅鲁藏布江', width:1.5,
+    line:[[82,30.5],[85,29.5],[88,29.3],[91,29.4],[94,29.5],[95.5,29.3]],
+    desc:'世界最高大河之一，在西藏南部，下游称布拉马普特拉河。' },
+  { name:'澜沧江', width:1.5,
+    line:[[94.5,33],[96,30],[98,27],[100,23],[101.5,21.5]],
+    desc:'流出国境后称湄公河，是东南亚第一大河。' },
+];
+
+/* ==================== 湖泊 ==================== */
+const LAKES = [
+  { name:'青海湖', lon:100.2, lat:36.9, rx:1.2, ry:0.7, desc:'中国第一大湖（咸水湖），面积约 4625 km²。' },
+  { name:'鄱阳湖', lon:116.3, lat:29.1, rx:0.9, ry:0.9, desc:'中国第一大淡水湖，候鸟天堂。' },
+  { name:'洞庭湖', lon:112.8, lat:29.3, rx:1.0, ry:0.8, desc:'第二大淡水湖，"八百里洞庭"，岳阳楼畔。' },
+  { name:'太湖', lon:120.2, lat:31.2, rx:0.9, ry:0.7, desc:'第三大淡水湖，环湖是苏锡常鱼米之乡。' },
+  { name:'洪泽湖', lon:118.7, lat:33.3, rx:0.8, ry:0.6, desc:'第四大淡水湖，"悬湖"，湖底高于里下河平原。' },
+  { name:'纳木错', lon:90.6, lat:30.7, rx:1.0, ry:0.6, desc:'西藏第二大湖，著名圣湖，海拔 4718 米。' },
+  { name:'呼伦湖', lon:117.4, lat:48.9, rx:0.9, ry:0.9, desc:'内蒙古第一大湖，呼伦贝尔草原的明珠。' },
+  { name:'博斯腾湖', lon:87, lat:41.9, rx:0.8, ry:0.6, desc:'中国最大内陆淡水湖，天山融水汇成。' },
+  { name:'滇池', lon:102.7, lat:24.8, rx:0.6, ry:0.7, desc:'云贵高原最大湖泊，昆明"五百里滇池"。' },
+];
+
+/* ==================== 三级阶梯 ==================== */
+const STEPS = {
+  boundaries: [
+    { name:'第一、二级阶梯分界', color:'#7c3aed', dash:[],
+      line:[[76,36],[85,36.2],[92,35.5],[96,36.5],[99,34.5],[101,32],[102.5,30],[103,27.5],[101,25],[99,24]],
+      desc:'昆仑山—祁连山—横断山一线。' },
+    { name:'第二、三级阶梯分界', color:'#dc2626', dash:[6,4],
+      line:[[122,52],[122,47],[121,44],[118,42],[115,40],[113.5,37],[111,33],[110,30],[111,27],[112,25]],
+      desc:'大兴安岭—太行山—巫山—雪峰山一线。' },
+  ],
+  labels: [
+    { name:'第一阶梯', lon:88, lat:32.5 },
+    { name:'第二阶梯', lon:105, lat:39 },
+    { name:'第三阶梯', lon:121, lat:37 },
+  ],
+};
+
+/* ============================================================
+   气候分区（精细平滑版，按效果图划分）
+   ============================================================ */
+const CLIMATE_BANDS = [
+  {
+    id:'warm', name:'中温带', color:'#9ec47f',
+    labelAt:[123.0, 49.0],
+    base:true, // 底层铺满北方/西北/新疆/内蒙古
+    rawPolys:[
+      // 底层全覆盖北方+西北+新疆+东北
+      [[73,32],[73,54],[136,54],[136,32],[120,32],[110,33],[100,34],[90,34],[80,35],[73,34]],
+      // 新疆北部（准噶尔及北疆）
+      [[73.5,43.0],[75.5,46.0],[81.0,48.5],[88.0,49.5],[95.5,47.0],[96.0,44.0],[92.0,42.5],[87.0,42.0],[82.0,41.8],[76.0,41.5],[73.5,42.0]]
+    ],
+    stats:[
+      ['≥10℃积温','1600～3400℃'],
+      ['熟制','一年一熟'],
+      ['代表作物','春小麦、玉米、大豆、甜菜'],
+      ['范围','内蒙古、东北大部、北疆'],
+    ],
+    desc:'中国面积最大的温度带。冬冷夏暖、雨热同季，是东北商品粮基地、内蒙古牧区和北疆绿洲农业的热量基础。'
+  },
+  {
+    id:'cold', name:'寒温带', color:'#6fa3b8',
+    labelAt:[123.2, 52.0],
+    rawPolys:[
+      // 大兴安岭北端（漠河一带）
+      [[119.2,51.8],[120.5,53.6],[124.5,53.8],[127.2,52.8],[126.4,50.8],[123.8,49.8],[121.0,50.2]]
+    ],
+    stats:[
+      ['≥10℃积温','＜1600℃'],
+      ['熟制','一年一熟'],
+      ['代表作物','春小麦、马铃薯'],
+      ['范围','大兴安岭北段（漠河一带）'],
+    ],
+    desc:'中国最冷的地方，冬季可达 -50℃。"北极村"能看极昼余晖，兴安落叶松林覆盖山岭，农业只是零星点缀。'
+  },
+  {
+    id:'warmtem', name:'暖温带', color:'#e6c35c',
+    labelAt:[117.8, 38.5],
+    rawPolys:[
+      // 1. 南疆（塔里木盆地）
+      [[73.8,38.0],[75.5,40.8],[80.0,42.2],[85.5,42.5],[90.5,42.2],[94.5,40.8],[96.5,39.2],
+       [95.0,37.2],[90.0,36.5],[84.0,36.3],[78.0,36.4],[74.2,37.0]],
+      // 2. 华北 + 黄土高原 + 辽宁南部
+      [[96.5,39.2],[99.5,38.8],[103.0,39.2],[106.5,40.0],[110.5,40.8],[114.5,41.5],
+       [118.5,42.2],[122.5,41.4],[125.0,40.2],[124.2,38.8],[121.5,38.5],[120.8,36.5],
+       [120.6,34.2],[119.5,33.2],[116.5,32.8],[113.0,33.1],[109.5,33.6],[106.0,34.0],
+       [103.0,34.5],[100.0,35.8],[97.5,37.5]]
+    ],
+    stats:[
+      ['≥10℃积温','3400～4500℃'],
+      ['熟制','两年三熟 ～ 一年两熟'],
+      ['代表作物','冬小麦、棉花、苹果、梨'],
+      ['范围','华北、黄土高原、南疆'],
+    ],
+    desc:'中国冬小麦—苹果带。南疆塔里木盆地虽地处西北，热量仍够暖温带标准，棉花瓜果因此格外出色。'
+  },
+  {
+    id:'plateau', name:'高原气候区', color:'#b9a9c9',
+    labelAt:[88.0, 33.2],
+    rawPolys:[
+      // 青藏高原主体（昆仑—祁连—横断山—喜马拉雅）
+      [[73.2,36.2],[78.0,36.3],[84.0,36.2],[90.0,36.4],[94.5,38.2],[98.5,39.2],
+       [101.5,38.0],[103.5,35.2],[104.0,32.5],[103.2,30.0],[101.8,28.2],[100.2,26.2],
+       [98.8,24.6],[97.0,24.0],[94.0,26.5],[90.0,27.6],[86.0,27.7],[81.0,29.8],
+       [78.0,31.0],[75.0,33.5],[73.2,35.5]]
+    ],
+    stats:[
+      ['特点','海拔决定一切，垂直分异明显'],
+      ['热量','大部分地区≥10℃积温不足 2000℃'],
+      ['农业','河谷农业（青稞、春小麦）'],
+      ['范围','青藏高原'],
+    ],
+    desc:'不按纬度出牌的一区：拉萨纬度与杭州相当，年均温却低十几度。日照极强（拉萨=日光城），昼夜温差大，牦牛是主要牲畜。'
+  },
+  {
+    id:'subtropical', name:'亚热带', color:'#e8893c',
+    labelAt:[112.5, 27.5],
+    rawPolys:[
+      // 秦岭—淮河以南，青藏以东，涵盖华南主体
+      [[96.8,27.8],[99.5,29.8],[102.2,31.5],[104.0,33.8],[107.2,34.0],[110.5,33.6],
+       [113.5,33.1],[116.5,32.8],[119.5,33.2],[122.0,33.6],[124.5,32.0],[124.0,26.0],
+       [123.0,21.5],[118.0,20.0],[112.0,20.0],[107.0,20.5],[102.5,21.2],[99.0,23.5],
+       [97.5,25.5]]
+    ],
+    stats:[
+      ['≥10℃积温','4500～8000℃'],
+      ['熟制','一年两熟 ～ 三熟'],
+      ['代表作物','水稻、油菜、柑橘、茶叶'],
+      ['范围','秦岭—淮河以南大部'],
+    ],
+    desc:'中国人口最稠密的温度带，占全国水稻产量大头。四季分明而冬季温和，江南的"绿水青山"全在这一带。'
+  },
+  {
+    id:'tropical', name:'热带', color:'#d94f2b',
+    labelAt:[110.0, 19.2],
+    rawPolys:[
+      // 海南岛 + 雷州半岛
+      [[108.2,21.8],[111.2,21.8],[111.5,19.2],[110.2,17.8],[108.4,18.4],[108.2,20.2]],
+      // 滇南谷地（西双版纳、德宏等）
+      [[98.2,23.8],[101.8,23.5],[102.2,21.2],[100.5,20.8],[98.5,22.2]],
+      // 台湾岛南部
+      [[120.2,23.4],[121.2,23.1],[121.0,21.7],[120.2,22.3]]
+    ],
+    stats:[
+      ['≥10℃积温','＞8000℃'],
+      ['熟制','一年三熟'],
+      ['代表作物','双季稻、橡胶、椰子、冬季瓜菜'],
+      ['范围','海南、雷州半岛、滇南、台湾南部'],
+    ],
+    desc:'终年高温、长夏无冬。海南岛是全国唯一的热带岛屿省份，冬季反季节瓜菜与育种基地（南繁）全国闻名。'
+  }
+];
+
+/* 三条等降水量线（平滑样条） */
+const PRECIP_LINES = [
+  { name:'800mm 等降水量线', color:'#2e7d32', dash:[7,5],
+    pts:[[103.5,34.2],[106.5,34.0],[109.5,33.7],[112.5,33.2],[115.5,32.9],[118.5,33.2],[121.2,33.8]],
+    labelAt:[117.5, 33.8] },
+  { name:'400mm 等降水量线', color:'#8a2be2', dash:[7,5],
+    pts:[[123.5,51.5],[120.0,49.0],[117.0,45.5],[113.0,42.5],[108.5,39.5],[104.0,36.5],
+         [100.0,34.2],[95.0,31.8],[89.0,29.8],[83.0,28.8]],
+    labelAt:[103.5, 35.2] },
+  { name:'200mm 等降水量线', color:'#b8860b', dash:[7,5],
+    pts:[[106.5,42.0],[103.5,40.0],[99.5,38.0],[95.0,35.8],[90.0,33.8],[84.5,31.8]],
+    labelAt:[98.0, 38.5] },
+];
+
+/* ==================== 省区地形 ==================== */
+const PROVINCE_TERRAIN = {
+  '北京市':'华北平原北端，西部西山，北部燕山',
+  '天津市':'华北平原东部，渤海湾西岸',
+  '河北省':'华北平原北部 + 燕山 + 太行山',
+  '山西省':'黄土高原东部，太行山以西',
+  '内蒙古自治区':'内蒙古高原，阴山横贯中部',
+  '辽宁省':'东北平原南端 + 辽东丘陵',
+  '吉林省':'东北平原中部 + 长白山西麓',
+  '黑龙江省':'东北平原北部 + 大兴安岭 + 小兴安岭',
+  '上海市':'长江三角洲，海拔极低',
+  '江苏省':'长江中下游平原，湖泊众多',
+  '浙江省':'东南丘陵，地势西南高东北低',
+  '安徽省':'淮北平原 + 皖南丘陵',
+  '福建省':'东南丘陵，武夷山纵贯西部',
+  '江西省':'江南丘陵，三面环山',
+  '山东省':'华北平原 + 山东丘陵',
+  '河南省':'华北平原 + 豫西山地',
+  '湖北省':'长江中下游平原 + 鄂西山地',
+  '湖南省':'长江中下游平原 + 江南丘陵',
+  '广东省':'东南丘陵 + 珠江三角洲',
+  '广西壮族自治区':'东南丘陵 + 广西盆地',
+  '海南省':'海南岛中部山地，四周平原',
+  '重庆市':'四川盆地东部，多低山丘陵',
+  '四川省':'四川盆地 + 川西高原',
+  '贵州省':'云贵高原，喀斯特地貌',
+  '云南省':'云贵高原 + 滇西纵谷',
+  '西藏自治区':'青藏高原，平均海拔 4000m 以上',
+  '陕西省':'黄土高原 + 秦岭 + 汉水谷地',
+  '甘肃省':'黄土高原 + 河西走廊 + 祁连山',
+  '青海省':'青藏高原 + 柴达木盆地',
+  '宁夏回族自治区':'黄土高原 + 宁夏平原',
+  '新疆维吾尔自治区':'三山夹两盆（阿尔泰山、天山、昆仑山）',
+  '台湾省':'台湾山脉纵贯，西部为平原',
+  '香港特别行政区':'丘陵为主',
+  '澳门特别行政区':'滨海平原',
+};
+
+const TERRAIN_COLORS = {
+  plateau:'rgba(200, 168, 130, 0.42)',
+  basin:'rgba(240, 210, 100, 0.42)',
+  plain:'rgba(140, 200, 130, 0.42)',
+  hill:'rgba(200, 220, 120, 0.42)',
+};
+const TERRAIN_STROKE = {
+  plateau:'#8b5a2b',
+  basin:'#c9a227',
+  plain:'#4a8c3e',
+  hill:'#7d9a3a',
+};
+const TERRAIN_LABEL = {
+  plateau:'高原',
+  basin:'盆地',
+  plain:'平原',
+  hill:'丘陵',
+};
+
+/* ==================== 状态 ==================== */
+const state = {
+  layers: { steps:false, terrain:false, mountains:false, rivers:false, climate:false, provinces:false },
+  features: null,
+  proj: null,
+};
+
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d');
+const loadingEl = document.getElementById('loading');
+const layerWrap = document.getElementById('layerButtons');
+const infoTitle = document.getElementById('infoTitle');
+const infoDesc = document.getElementById('infoDesc');
+const climateLegendEl = document.getElementById('climateLegend');
+
+/* ==================== 图层按钮（单选） ==================== */
+const LAYER_LIST = [
+  { id:'steps',     name:'三级阶梯' },
+  { id:'terrain',   name:'地形单元' },
+  { id:'mountains', name:'山脉名山' },
+  { id:'rivers',    name:'河流水系' },
+  { id:'climate',   name:'气候分区' },
+  { id:'provinces', name:'省区地形' },
+];
+LAYER_LIST.forEach(L => {
+  const btn = document.createElement('button');
+  btn.dataset.id = L.id;
+  btn.textContent = L.name;
+  btn.addEventListener('click', () => toggleLayer(L.id));
+  layerWrap.appendChild(btn);
+});
+
+function toggleLayer(id){
+  const wasOn = state.layers[id];
+  Object.keys(state.layers).forEach(k => state.layers[k] = false);
+  if (!wasOn) state.layers[id] = true;
+  updateLayerButtons();
+  updateClimateLegendVisibility();
+  draw();
+}
+function updateLayerButtons(){
+  layerWrap.querySelectorAll('button').forEach(b => {
+    b.classList.toggle('on', !!state.layers[b.dataset.id]);
+  });
+}
+
+/* ==================== 初始化气候图例卡片 ==================== */
+function initClimateLegend(){
+  const order = ['warm','warmtem','subtropical','tropical','cold','plateau'];
+  const map = {};
+  CLIMATE_BANDS.forEach(b => map[b.id] = b);
+
+  let html = '<h4>温度带</h4>';
+  order.forEach(id => {
+    const b = map[id];
+    html += '<div class="item"><span class="box" style="background:' + b.color + '"></span>' + b.name + '</div>';
+  });
+  PRECIP_LINES.forEach(l => {
+    html += '<div class="item"><span class="dash" style="border-top-color:' + l.color + '"></span>' + l.name + '</div>';
+  });
+  climateLegendEl.innerHTML = html;
+}
+function updateClimateLegendVisibility(){
+  climateLegendEl.style.display = state.layers.climate ? 'block' : 'none';
+}
+
+/* ==================== 投影 ==================== */
+function computeProjection(features, w, h){
+  let minLon=Infinity, maxLon=-Infinity, minLat=Infinity, maxLat=-Infinity;
+  for (const f of features) {
+    if (!f.polys) continue;
+    for (const poly of f.polys) for (const ring of poly) for (const c of ring) {
+      const [lon, lat] = c;
+      if (lat < 17) continue;
+      if (lon < minLon) minLon = lon;
+      if (lon > maxLon) maxLon = lon;
+      if (lat < minLat) minLat = lat;
+      if (lat > maxLat) maxLat = lat;
+    }
+  }
+  const pad = { l:24, r:14, t:12, b:18 };
+  const pw = w - pad.l - pad.r;
+  const ph = h - pad.t - pad.b;
+  const lonSpan = maxLon - minLon;
+  const latSpan = maxLat - minLat;
+  const cosLat = Math.cos(35 * Math.PI / 180);
+  const scaleX = pw / (lonSpan * cosLat);
+  const scaleY = ph / latSpan;
+  const scale = Math.min(scaleX, scaleY);
+  return {
+    project(lon, lat){
+      const x = pad.l + (lon-minLon)*scale*cosLat + (pw - lonSpan*scale*cosLat)/2;
+      const y = pad.t + (maxLat-lat)*scale + (ph - latSpan*scale)/2;
+      return [x, y];
+    },
+    scale, minLon, maxLon, minLat, maxLat, pad
+  };
+}
+
+/* ==================== Catmull-Rom 平滑 ==================== */
+function catmullRomClosed(pts, segs){
+  const n = pts.length;
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[(i - 1 + n) % n];
+    const p1 = pts[i];
+    const p2 = pts[(i + 1) % n];
+    const p3 = pts[(i + 2) % n];
+    for (let j = 0; j < segs; j++) {
+      const t = j / segs;
+      const t2 = t * t, t3 = t2 * t;
+      const x = 0.5 * ((2*p1[0]) + (-p0[0]+p2[0])*t + (2*p0[0]-5*p1[0]+4*p2[0]-p3[0])*t2 + (-p0[0]+3*p1[0]-3*p2[0]+p3[0])*t3);
+      const y = 0.5 * ((2*p1[1]) + (-p0[1]+p2[1])*t + (2*p0[1]-5*p1[1]+4*p2[1]-p3[1])*t2 + (-p0[1]+3*p1[1]-3*p2[1]+p3[1])*t3);
+      out.push([x, y]);
+    }
+  }
+  return out;
+}
+
+function catmullRomOpen(pts, segs){
+  const n = pts.length;
+  const out = [];
+  for (let i = 0; i < n - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[Math.min(n - 1, i + 2)];
+    for (let j = 0; j < segs; j++) {
+      const t = j / segs;
+      const t2 = t * t, t3 = t2 * t;
+      const x = 0.5 * ((2*p1[0]) + (-p0[0]+p2[0])*t + (2*p0[0]-5*p1[0]+4*p2[0]-p3[0])*t2 + (-p0[0]+3*p1[0]-3*p2[0]+p3[0])*t3);
+      const y = 0.5 * ((2*p1[1]) + (-p0[1]+p2[1])*t + (2*p0[1]-5*p1[1]+4*p2[1]-p3[1])*t2 + (-p0[1]+3*p1[1]-3*p2[1]+p3[1])*t3);
+      out.push([x, y]);
+    }
+  }
+  out.push(pts[n - 1]);
+  return out;
+}
+
+/* 预先平滑气候多边形与等降水量线 */
+CLIMATE_BANDS.forEach(b => {
+  b.smoothPolys = b.rawPolys.map(r => catmullRomClosed(r, 10));
+});
+PRECIP_LINES.forEach(l => {
+  l.smoothPts = catmullRomOpen(l.pts, 14);
+});
+
+/* ==================== 工具 ==================== */
+function distToSeg(px, py, x1, y1, x2, y2){
+  const dx = x2-x1, dy = y2-y1;
+  const len2 = dx*dx + dy*dy;
+  if (len2 < 1e-6) return Math.hypot(px-x1, py-y1);
+  let t = ((px-x1)*dx + (py-y1)*dy) / len2;
+  t = Math.max(0, Math.min(1, t));
+  const nx = x1 + t*dx, ny = y1 + t*dy;
+  return Math.hypot(px-nx, py-ny);
+}
+function distToPolyline(px, py, pts){
+  let min = Infinity;
+  for (let i=0; i<pts.length-1; i++) {
+    const d = distToSeg(px, py, pts[i][0], pts[i][1], pts[i+1][0], pts[i+1][1]);
+    if (d < min) min = d;
+  }
+  return min;
+}
+function pointInRing(px, py, ring){
+  let inside = false;
+  for (let i=0, j=ring.length-1; i<ring.length; j=i++) {
+    const xi=ring[i][0], yi=ring[i][1], xj=ring[j][0], yj=ring[j][1];
+    if (((yi>py)!==(yj>py)) && (px < (xj-xi)*(py-yi)/(yj-yi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+function featureContains(f, px, py, proj){
+  if (!f.polys) return false;
+  for (const poly of f.polys) {
+    const outer = poly[0].map(c => proj.project(c[0], c[1]));
+    if (!pointInRing(px, py, outer)) continue;
+    let inHole = false;
+    for (let k=1; k<poly.length; k++) {
+      const hole = poly[k].map(c => proj.project(c[0], c[1]));
+      if (pointInRing(px, py, hole)) { inHole = true; break; }
+    }
+    if (!inHole) return true;
+  }
+  return false;
+}
+function drawStar(cx, cy, r){
+  ctx.beginPath();
+  for (let i = 0; i < 5; i++) {
+    const angle = -Math.PI / 2 + i * 2 * Math.PI / 5;
+    const outerX = cx + Math.cos(angle) * r;
+    const outerY = cy + Math.sin(angle) * r;
+    if (i === 0) ctx.moveTo(outerX, outerY);
+    else ctx.lineTo(outerX, outerY);
+    const innerAngle = angle + Math.PI / 5;
+    const innerR = r * 0.42;
+    ctx.lineTo(cx + Math.cos(innerAngle) * innerR, cy + Math.sin(innerAngle) * innerR);
+  }
+  ctx.closePath();
+  ctx.fillStyle = '#dc2626';
+  ctx.fill();
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+}
+
+/* ==================== 底图省界 ==================== */
+function drawProvinceShapes(targetCtx, proj, fillStyle, strokeStyle, lineWidth){
+  const features = state.features;
+  if (fillStyle) {
+    targetCtx.fillStyle = fillStyle;
+    for (const f of features) {
+      if (!f.polys) continue;
+      for (const poly of f.polys) {
+        targetCtx.beginPath();
+        for (const ring of poly) {
+          ring.forEach((c, i) => {
+            const [x, y] = proj.project(c[0], c[1]);
+            if (i === 0) targetCtx.moveTo(x, y); else targetCtx.lineTo(x, y);
+          });
+          targetCtx.closePath();
+        }
+        targetCtx.fill('evenodd');
+      }
+    }
+  }
+  if (strokeStyle) {
+    targetCtx.strokeStyle = strokeStyle;
+    targetCtx.lineWidth = lineWidth || 1;
+    for (const f of features) {
+      if (!f.polys) continue;
+      for (const poly of f.polys) {
+        targetCtx.beginPath();
+        for (const ring of poly) {
+          ring.forEach((c, i) => {
+            const [x, y] = proj.project(c[0], c[1]);
+            if (i === 0) targetCtx.moveTo(x, y); else targetCtx.lineTo(x, y);
+          });
+          targetCtx.closePath();
+        }
+        targetCtx.stroke();
+      }
+    }
+  }
+}
+
+/* ==================== 地形单元 ==================== */
+function drawTerrains(){
+  const proj = state.proj;
+  for (const t of TERRAINS) {
+    const [cx, cy] = proj.project(t.lon, t.lat);
+    const rx = Math.abs(proj.project(t.lon + t.rx, t.lat)[0] - cx);
+    const ry = Math.abs(proj.project(t.lon, t.lat + t.ry)[1] - cy);
+
+    ctx.fillStyle = TERRAIN_COLORS[t.type];
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI*2);
+    ctx.fill();
+
+    ctx.strokeStyle = TERRAIN_STROKE[t.type];
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([4, 3]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.font = 'bold 12px "Microsoft YaHei", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const t of TERRAINS) {
+    const [cx, cy] = proj.project(t.lon, t.lat);
+    const tw = ctx.measureText(t.name).width;
+    ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    ctx.fillRect(cx - tw/2 - 4, cy - 9, tw + 8, 18);
+    ctx.fillStyle = TERRAIN_STROKE[t.type];
+    ctx.fillText(t.name, cx, cy);
+  }
+}
+
+/* ==================== 山脉 + 名山 ==================== */
+function drawMountainsAndPeaks(){
+  const proj = state.proj;
+
+  ctx.strokeStyle = '#8b5a2b';
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const m of MOUNTAINS) {
+    ctx.beginPath();
+    m.line.forEach((c, i) => {
+      const [x, y] = proj.project(c[0], c[1]);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }
+
+  for (const p of PEAKS) {
+    const [cx, cy] = proj.project(p.lon, p.lat);
+    drawStar(cx, cy, 7);
+  }
+
+  ctx.font = 'bold 11px "Microsoft YaHei", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const m of MOUNTAINS) {
+    const mid = m.line[Math.floor(m.line.length/2)];
+    const [cx, cy] = proj.project(mid[0], mid[1]);
+    const tw = ctx.measureText(m.name).width;
+    ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    ctx.fillRect(cx - tw/2 - 3, cy - 8, tw + 6, 16);
+    ctx.fillStyle = '#6b4420';
+    ctx.fillText(m.name, cx, cy);
+  }
+
+  ctx.font = 'bold 10px "Microsoft YaHei", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const p of PEAKS) {
+    const [cx, cy] = proj.project(p.lon, p.lat);
+    const tw = ctx.measureText(p.name).width;
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.fillRect(cx - tw/2 - 2, cy - 22, tw + 4, 14);
+    ctx.fillStyle = '#b91c1c';
+    ctx.fillText(p.name, cx, cy - 15);
+  }
+}
+
+/* ==================== 河流 + 湖泊 ==================== */
+function drawRiversAndLakes(){
+  const proj = state.proj;
+
+  for (const r of RIVERS) {
+    ctx.strokeStyle = '#3b82f6';
+    ctx.lineWidth = r.width;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    r.line.forEach((c, i) => {
+      const [x, y] = proj.project(c[0], c[1]);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }
+
+  ctx.font = 'bold 11px "Microsoft YaHei", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const r of RIVERS) {
+    const mid = r.line[Math.floor(r.line.length/2)];
+    const [cx, cy] = proj.project(mid[0], mid[1]);
+    const tw = ctx.measureText(r.name).width;
+    ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    ctx.fillRect(cx - tw/2 - 3, cy - 8, tw + 6, 16);
+    ctx.fillStyle = '#1d4ed8';
+    ctx.fillText(r.name, cx, cy);
+  }
+
+  for (const l of LAKES) {
+    const [cx, cy] = proj.project(l.lon, l.lat);
+    const rx = Math.abs(proj.project(l.lon + l.rx, l.lat)[0] - cx);
+    const ry = Math.abs(proj.project(l.lon, l.lat + l.ry)[1] - cy);
+    ctx.fillStyle = 'rgba(59, 130, 246, 0.55)';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.strokeStyle = '#1d4ed8';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  ctx.font = 'bold 10px "Microsoft YaHei", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const l of LAKES) {
+    const [cx, cy] = proj.project(l.lon, l.lat);
+    const tw = ctx.measureText(l.name).width;
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.fillRect(cx - tw/2 - 2, cy - 7, tw + 4, 14);
+    ctx.fillStyle = '#1e40af';
+    ctx.fillText(l.name, cx, cy);
+  }
+}
+
+/* ==================== 南海诸岛插图（右下角） ==================== */
+function drawSouthSeaInset(w, h){
+  const boxW = Math.min(112, w * 0.115);
+  const boxH = Math.round(boxW * 1.32);
+  const bx = w - boxW - 14;
+  const by = h - boxH - 14;
+
+  ctx.save();
+  // 框
+  ctx.fillStyle = 'rgba(214, 230, 239, 0.92)';
+  ctx.strokeStyle = '#8aa4b5';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.roundRect(bx, by, boxW, boxH, 6);
+  ctx.fill();
+  ctx.stroke();
+
+  // 九段线示意
+  ctx.strokeStyle = '#c2591a';
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([5, 5]);
+  ctx.beginPath();
+  ctx.moveTo(bx + boxW * 0.15, by + boxH * 0.18);
+  ctx.quadraticCurveTo(bx + boxW * 0.22, by + boxH * 0.55, bx + boxW * 0.35, by + boxH * 0.88);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(bx + boxW * 0.85, by + boxH * 0.18);
+  ctx.quadraticCurveTo(bx + boxW * 0.78, by + boxH * 0.55, bx + boxW * 0.65, by + boxH * 0.88);
+  ctx.stroke();
+
+  ctx.setLineDash([]);
+  // 小岛点
+  ctx.fillStyle = '#6b8fa3';
+  [[0.42,0.75],[0.50,0.62],[0.58,0.78],[0.48,0.45]].forEach(p => {
+    ctx.beginPath();
+    ctx.arc(bx + boxW * p[0], by + boxH * p[1], 1.8, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  ctx.fillStyle = '#44617a';
+  ctx.font = '9px "Microsoft YaHei", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.fillText('南海诸岛', bx + boxW / 2, by + 4);
+  ctx.restore();
+}
+
+/* ==================== 气候分区（精细裁剪 + 样条平滑） ==================== */
+function drawClimate(w, h){
+  const proj = state.proj;
+  const dpr = window.devicePixelRatio || 1;
+  const pw = Math.round(w * dpr);
+  const ph = Math.round(h * dpr);
+
+  // 离屏1：中国陆地蒙版
+  const maskCanvas = document.createElement('canvas');
+  maskCanvas.width = pw;
+  maskCanvas.height = ph;
+  const mctx = maskCanvas.getContext('2d');
+  mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawProvinceShapes(mctx, proj, '#ffffff', null, 0);
+
+  // 离屏2：绘制平滑温度带
+  const bandCanvas = document.createElement('canvas');
+  bandCanvas.width = pw;
+  bandCanvas.height = ph;
+  const bctx = bandCanvas.getContext('2d');
+  bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  for (const band of CLIMATE_BANDS) {
+    bctx.fillStyle = band.color;
+    for (const ring of band.smoothPolys) {
+      bctx.beginPath();
+      ring.forEach((c, i) => {
+        const [x, y] = proj.project(c[0], c[1]);
+        if (i === 0) bctx.moveTo(x, y); else bctx.lineTo(x, y);
+      });
+      bctx.closePath();
+      bctx.fill();
+    }
+  }
+
+  // 用陆地蒙版裁剪温度带
+  bctx.setTransform(1, 0, 0, 1, 0, 0);
+  bctx.globalCompositeOperation = 'destination-in';
+  bctx.drawImage(maskCanvas, 0, 0);
+  bctx.globalCompositeOperation = 'source-over';
+
+  // 绘制到主画布
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(bandCanvas, 0, 0);
+  ctx.restore();
+
+  // 省界细线
+  drawProvinceShapes(ctx, proj, null, 'rgba(90, 82, 68, 0.55)', 0.85);
+
+  // 等降水量线（虚线 + 白边）
+  for (const line of PRECIP_LINES) {
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // 白色底衬
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 4.2;
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    line.smoothPts.forEach((c, i) => {
+      const [x, y] = proj.project(c[0], c[1]);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    // 彩色虚线
+    ctx.strokeStyle = line.color;
+    ctx.lineWidth = 2.2;
+    ctx.setLineDash(line.dash);
+    ctx.beginPath();
+    line.smoothPts.forEach((c, i) => {
+      const [x, y] = proj.project(c[0], c[1]);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  // 等降水量线标签
+  ctx.font = 'bold 12px "Microsoft YaHei", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const line of PRECIP_LINES) {
+    const [lx, ly] = proj.project(line.labelAt[0], line.labelAt[1]);
+    const tw = ctx.measureText(line.name).width;
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.fillRect(lx - tw/2 - 5, ly - 10, tw + 10, 20);
+    ctx.fillStyle = line.color;
+    ctx.fillText(line.name, lx, ly);
+  }
+
+  // 温度带名称
+  ctx.font = 'bold 13px "Microsoft YaHei", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const band of CLIMATE_BANDS) {
+    const [cx, cy] = proj.project(band.labelAt[0], band.labelAt[1]);
+    const tw = ctx.measureText(band.name).width;
+    ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    ctx.fillRect(cx - tw/2 - 5, cy - 11, tw + 10, 22);
+    ctx.strokeStyle = 'rgba(80,70,55,0.35)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(cx - tw/2 - 5, cy - 11, tw + 10, 22);
+    ctx.fillStyle = '#2b2b25';
+    ctx.fillText(band.name, cx, cy);
+  }
+
+  // 南海诸岛插图
+  drawSouthSeaInset(w, h);
+}
+
+/* ==================== 三级阶梯 ==================== */
+function drawSteps(){
+  const proj = state.proj;
+  for (const b of STEPS.boundaries) {
+    ctx.strokeStyle = b.color;
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash(b.dash);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    b.line.forEach((c, i) => {
+      const [x, y] = proj.project(c[0], c[1]);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  ctx.font = 'bold 13px "Microsoft YaHei", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const lb of STEPS.labels) {
+    const [cx, cy] = proj.project(lb.lon, lb.lat);
+    const tw = ctx.measureText(lb.name).width;
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.fillRect(cx - tw/2 - 6, cy - 11, tw + 12, 22);
+    ctx.strokeStyle = '#7c3aed';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(cx - tw/2 - 6, cy - 11, tw + 12, 22);
+    ctx.fillStyle = '#7c3aed';
+    ctx.fillText(lb.name, cx, cy);
+  }
+}
+
+/* ==================== 省名 ==================== */
+function drawProvinceNames(){
+  const proj = state.proj;
+  ctx.font = '11px "Microsoft YaHei", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const f of state.features) {
+    if (!f.centroid) continue;
+    let name = f.name.replace(/(省|市|自治区|特别行政区|壮族|回族|维吾尔)/g, '');
+    if (name.length > 4) name = name.slice(0, 4);
+    const [cx, cy] = proj.project(f.centroid[0], f.centroid[1]);
+    const tw = ctx.measureText(name).width;
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.fillRect(cx - tw/2 - 2, cy - 7, tw + 4, 14);
+    ctx.fillStyle = '#475569';
+    ctx.fillText(name, cx, cy);
+  }
+}
+
+/* ==================== 主绘制 ==================== */
+function draw(){
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (!w || !h) return;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#d6e6ef';
+  ctx.fillRect(0, 0, w, h);
+
+  if (!state.features || !state.proj) return;
+
+  if (state.layers.climate) {
+    drawClimate(w, h);
+    return;
+  }
+
+  // 其余图层：浅色底图省界
+  drawProvinceShapes(ctx, state.proj, '#e6eef8', 'rgba(255,255,255,0.95)', 1);
+
+  if (state.layers.terrain)   drawTerrains();
+  if (state.layers.rivers)    drawRiversAndLakes();
+  if (state.layers.mountains) drawMountainsAndPeaks();
+  if (state.layers.provinces) drawProvinceNames();
+  if (state.layers.steps)     drawSteps();
+}
+
+/* ==================== 点击检测 ==================== */
+function findClicked(px, py){
+  const proj = state.proj;
+  const THRESHOLD = 24;
+  const active = Object.keys(state.layers).find(k => state.layers[k]);
+
+  if (active === 'terrain') {
+    for (const t of TERRAINS) {
+      const [cx, cy] = proj.project(t.lon, t.lat);
+      const rx = Math.abs(proj.project(t.lon + t.rx, t.lat)[0] - cx);
+      const ry = Math.abs(proj.project(t.lon, t.lat + t.ry)[1] - cy);
+      const dx = (px - cx) / rx;
+      const dy = (py - cy) / ry;
+      if (dx*dx + dy*dy <= 1) return { type:'terrain', item:t };
+    }
+    return null;
+  }
+
+  if (active === 'mountains') {
+    for (const p of PEAKS) {
+      const [cx, cy] = proj.project(p.lon, p.lat);
+      if (Math.hypot(px - cx, py - cy) < 20) return { type:'peak', item:p };
+    }
+    for (const m of MOUNTAINS) {
+      const screen = m.line.map(c => proj.project(c[0], c[1]));
+      if (distToPolyline(px, py, screen) < THRESHOLD) return { type:'mountain', item:m };
+    }
+    return null;
+  }
+
+  if (active === 'rivers') {
+    for (const l of LAKES) {
+      const [cx, cy] = proj.project(l.lon, l.lat);
+      const rx = Math.abs(proj.project(l.lon + l.rx, l.lat)[0] - cx);
+      const ry = Math.abs(proj.project(l.lon, l.lat + l.ry)[1] - cy);
+      const dx = (px - cx) / rx;
+      const dy = (py - cy) / ry;
+      if (dx*dx + dy*dy <= 1) return { type:'lake', item:l };
+    }
+    for (const r of RIVERS) {
+      const screen = r.line.map(c => proj.project(c[0], c[1]));
+      if (distToPolyline(px, py, screen) < THRESHOLD) return { type:'river', item:r };
+    }
+    return null;
+  }
+
+  if (active === 'climate') {
+    // 逆序检测（覆盖层优先：热带->亚热带->高原->暖温带->寒温带->中温带）
+    for (let i = CLIMATE_BANDS.length - 1; i >= 0; i--) {
+      const band = CLIMATE_BANDS[i];
+      for (const ring of band.smoothPolys) {
+        const screenRing = ring.map(c => proj.project(c[0], c[1]));
+        if (pointInRing(px, py, screenRing)) {
+          return { type:'climate', item:band };
+        }
+      }
+    }
+    return null;
+  }
+
+  if (active === 'provinces') {
+    for (const f of state.features) {
+      if (featureContains(f, px, py, proj)) return { type:'province', item:f };
+    }
+    return null;
+  }
+
+  return null;
+}
+
+canvas.addEventListener('click', e => {
+  if (!state.features || !state.proj) return;
+  const rect = canvas.getBoundingClientRect();
+  const px = e.clientX - rect.left;
+  const py = e.clientY - rect.top;
+  const hit = findClicked(px, py);
+  if (hit) showInfo(hit);
+});
+
+/* ==================== 信息面板 ==================== */
+function showInfo(hit){
+  const type = hit.type, item = hit.item;
+  let title = '', html = '';
+
+  if (type === 'terrain') {
+    title = item.name;
+    infoTitle.textContent = title;
+    infoTitle.style.color = TERRAIN_STROKE[item.type];
+    html =
+      '<div class="row"><span>类型</span><b>' + TERRAIN_LABEL[item.type] + '</b></div>' +
+      '<div class="row"><span>特征</span><b>' + item.desc + '</b></div>';
+  } else if (type === 'mountain') {
+    title = item.name;
+    infoTitle.textContent = title;
+    infoTitle.style.color = '#6b4420';
+    html =
+      '<div class="row"><span>类型</span><b>山脉</b></div>' +
+      '<div class="row"><span>意义</span><b>' + item.desc + '</b></div>';
+  } else if (type === 'peak') {
+    title = item.name;
+    infoTitle.textContent = title;
+    infoTitle.style.color = '#dc2626';
+    html =
+      '<div class="row"><span>类型</span><b>名山</b></div>' +
+      '<div class="row"><span>海拔/说明</span><b>' + item.desc + '</b></div>';
+  } else if (type === 'river') {
+    title = item.name;
+    infoTitle.textContent = title;
+    infoTitle.style.color = '#1d4ed8';
+    html =
+      '<div class="row"><span>类型</span><b>河流</b></div>' +
+      '<div class="row"><span>特征</span><b>' + item.desc + '</b></div>';
+  } else if (type === 'lake') {
+    title = item.name;
+    infoTitle.textContent = title;
+    infoTitle.style.color = '#1d4ed8';
+    html =
+      '<div class="row"><span>类型</span><b>湖泊</b></div>' +
+      '<div class="row"><span>说明</span><b>' + item.desc + '</b></div>';
+  } else if (type === 'climate') {
+    title = item.name;
+    infoTitle.textContent = title;
+    infoTitle.style.color = '#3b3b2b';
+    html = '';
+    item.stats.forEach(([k, v]) => {
+      html += '<div class="row"><span>' + k + '</span><b>' + v + '</b></div>';
+    });
+    html += '<p style="font-size:12.5px;line-height:1.75;color:#64748b;margin-top:8px">' + item.desc + '</p>';
+  } else if (type === 'province') {
+    title = item.name;
+    infoTitle.textContent = title;
+    infoTitle.style.color = '#475569';
+    const terrain = PROVINCE_TERRAIN[item.name] || '暂无数据';
+    html =
+      '<div class="row"><span>行政区</span><b>' + item.name + '</b></div>' +
+      '<div class="row"><span>省区地形</span><b>' + terrain + '</b></div>';
+  }
+
+  infoDesc.innerHTML = html;
+}
+
+/* ==================== 尺寸 ==================== */
+function resize(){
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  canvas.width = Math.round(rect.width * dpr);
+  canvas.height = Math.round(rect.height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (state.features) {
+    state.proj = computeProjection(state.features, canvas.clientWidth, canvas.clientHeight);
+  }
+  draw();
+}
+
+/* ==================== 启动 ==================== */
+function init(){
+  let features = null;
+  try { if (typeof CHINA_GEO !== 'undefined' && Array.isArray(CHINA_GEO)) features = CHINA_GEO; }
+  catch(e) {}
+  if (!features && window.CHINA_GEO) features = window.CHINA_GEO;
+
+  if (!features || !features.length) {
+    loadingEl.innerHTML = '<div>未能加载省界数据</div>' +
+      '<small>请确认 <code>china-geo.js</code> 与本页面在同一目录下。</small>';
+    return;
+  }
+
+  state.features = features;
+  loadingEl.classList.add('hide');
+  initClimateLegend();
+
+  if ('ResizeObserver' in window) new ResizeObserver(resize).observe(canvas.parentElement);
+  window.addEventListener('resize', resize);
+
+  resize();
+  toggleLayer('climate');
+}
+
+if (document.readyState === 'complete') setTimeout(init, 60);
+else window.addEventListener('load', () => setTimeout(init, 60));
+
+})();
+</script>
+</body>
+</html>
